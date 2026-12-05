@@ -1,9 +1,8 @@
 'use client'
 
 import type { Table } from '@tanstack/react-table'
-import { SearchIcon } from 'lucide-react'
+import { SearchIcon, XIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { ReactNode } from 'react'
 import { DataTableViewOptions } from '@/components/shared/data-table'
 import {
   type FieldConfig,
@@ -20,7 +19,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { MultiSearch, PeriodFilter, searchTerms } from './workspace-controls'
+import { PeriodFilter } from './period-filter'
+
+export type RecordScope = 'current' | 'archived'
 
 export function WorkspaceToolbar<TData>({
   table,
@@ -32,17 +33,13 @@ export function WorkspaceToolbar<TData>({
   onSort,
   density,
   onDensityChange,
-  savedViews,
+  scope,
   onReset,
-  fields,
+  fields: configuredFields,
   quickFields,
   sortOptions,
   searchLabel,
   searchPlaceholder,
-  multiSearchPlaceholder,
-  multiSearchApplyLabel,
-  multiSearchDescription,
-  sortLabel,
 }: {
   table: Table<TData>
   search: string
@@ -53,144 +50,76 @@ export function WorkspaceToolbar<TData>({
   onSort: (value: string) => void
   density: 'compact' | 'normal' | 'comfortable'
   onDensityChange: (value: 'compact' | 'normal' | 'comfortable') => void
-  savedViews: ReactNode
+  scope?: {
+    value: RecordScope
+    onChange: (value: RecordScope) => void
+  }
   onReset: () => void
   fields: FieldConfig[]
   quickFields: string[]
   sortOptions: { value: string; label: string }[]
   searchLabel?: string
   searchPlaceholder?: string
-  multiSearchPlaceholder?: string
-  multiSearchApplyLabel?: string
-  multiSearchDescription?: string
-  sortLabel?: string
 }) {
   const t = useTranslations('table')
-  const terms = searchTerms(search)
+  const fields = configuredFields.map((field) => {
+    if (field.type !== 'date') return field
+    if (field.id === 'created_at') return { ...field, label: t('createdDate') }
+    if (field.id === 'paid_at') return { ...field, label: t('paidDate') }
+    return field
+  })
   return (
-    <div className="space-y-2.5">
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-1 flex-wrap items-center gap-2">
-          <div className="relative min-w-0 basis-full sm:basis-auto sm:flex-1">
+    <div className="@container min-w-0">
+      <div className="grid min-w-0 gap-2 @min-[1080px]:grid-cols-[minmax(0,1fr)_minmax(20rem,28%)]">
+        <div
+          data-slot="workspace-search-tools"
+          className="flex min-w-0 items-center gap-1.5 sm:gap-2 @min-[1080px]:col-start-2 @min-[1080px]:row-start-1 @min-[1080px]:self-start"
+        >
+          <div className="relative min-w-0 flex-1">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               aria-label={searchLabel ?? t('search')}
-              placeholder={
-                terms.length > 1
-                  ? t('searchCount', { count: terms.length })
-                  : (searchPlaceholder ?? t('searchPlaceholder'))
-              }
-              value={terms.length > 1 ? '' : search}
-              readOnly={terms.length > 1}
+              placeholder={searchPlaceholder ?? t('searchPlaceholder')}
+              value={search}
               onChange={(event) => onSearch(event.target.value)}
               onPaste={(event) => {
                 const text = event.clipboardData.getData('text')
                 if (/[\n;]/.test(text)) {
                   event.preventDefault()
-                  onSearch([search, text.replace(/[\n;]+/g, ', ')].filter(Boolean).join(', '))
+                  const { selectionStart, selectionEnd } = event.currentTarget
+                  onSearch(
+                    search.slice(0, selectionStart ?? search.length) +
+                      text.replace(/[\n;]+/g, ', ') +
+                      search.slice(selectionEnd ?? search.length),
+                  )
                 }
               }}
-              className="h-9 pl-8 text-sm"
+              className="h-[38px] rounded-full bg-card pr-8 pl-8 text-sm"
             />
+            {search && (
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                shape="pill"
+                aria-label={t('clearSearch')}
+                onClick={() => onSearch('')}
+                className="absolute inset-y-0 right-1 my-auto"
+              >
+                <XIcon aria-hidden="true" />
+              </Button>
+            )}
           </div>
-          <MultiSearch
-            search={search}
-            onSearch={onSearch}
-            placeholder={multiSearchPlaceholder}
-            applyLabel={multiSearchApplyLabel}
-            description={multiSearchDescription}
-          />
-          {terms.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={() => onSearch('')}>
-              {t('clearSearch')}
-            </Button>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {savedViews}
-          <DataTableViewOptions
-            table={table}
-            density={density}
-            onDensityChange={onDensityChange}
-            enableColumnPinning
-          />
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center gap-2 border-b border-border/60 pb-4">
-        <PeriodFilter filter={filter} onFilter={onFilter} />
-        {quickFields.map((field) => {
-          const config = fields.find((item) => item.id === field)
-          if (config?.type !== 'enum') return null
-          const current = filter.conditions.find((item) => item.id === `quick-${field}`)
-          const value = Array.isArray(current?.value) ? String(current.value[0]) : 'all'
-          return (
-            <Select
-              key={field}
-              value={value}
-              onValueChange={(next) => {
-                if (!next) return
-                const conditions = filter.conditions.filter((item) => item.id !== `quick-${field}`)
-                onFilter({
-                  ...filter,
-                  conditions:
-                    next === 'all'
-                      ? conditions
-                      : [
-                          ...conditions,
-                          { id: `quick-${field}`, field, operator: 'in', value: [next] },
-                        ],
-                })
-              }}
-            >
-              <SelectTrigger aria-label={config.label} className="h-9 w-auto min-w-32 text-sm">
-                <SelectValue>
-                  {value === 'all'
-                    ? config.label
-                    : config.options.find((item) => item.value === value)?.label}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('all')}</SelectItem>
-                {config.options.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )
-        })}
-        <FilterBuilder
-          value={{
-            ...filter,
-            conditions: filter.conditions.filter((item) => !item.id.startsWith('quick-')),
-          }}
-          onChange={(next) =>
-            onFilter({
-              ...next,
-              conditions: [
-                ...filter.conditions.filter((item) => item.id.startsWith('quick-')),
-                ...next.conditions,
-              ],
-            })
-          }
-          fieldsConfig={fields}
-          triggerLabel={t('moreFiltersLabel')}
-        />
-        <div className="ml-auto flex flex-wrap gap-2">
-          {(filter.conditions.length > 0 || search) && (
-            <Button variant="ghost" size="sm" onClick={onReset}>
-              {t('reset')}
-            </Button>
-          )}
           <Select
             value={sort}
             onValueChange={(value) => {
               if (value) onSort(value)
             }}
           >
-            <SelectTrigger aria-label={sortLabel ?? t('sort')} className="h-9 w-44 text-sm">
-              <SelectValue>
+            <SelectTrigger
+              aria-label={t('sort')}
+              className="h-[38px] w-[6.75rem] shrink-0 rounded-full bg-card text-xs sm:w-36 sm:text-sm"
+            >
+              <SelectValue className="min-w-0 truncate">
                 {sortOptions.find((option) => option.value === sort)?.label ?? t('customSort')}
               </SelectValue>
             </SelectTrigger>
@@ -203,10 +132,124 @@ export function WorkspaceToolbar<TData>({
               ))}
             </SelectContent>
           </Select>
+          <DataTableViewOptions
+            table={table}
+            density={density}
+            onDensityChange={onDensityChange}
+            enableColumnPinning
+            workspace
+          />
+        </div>
+        <div
+          data-slot="workspace-quick-filters"
+          className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2 @min-[1080px]:col-start-1 @min-[1080px]:row-start-1"
+        >
+          {scope && (
+            <Select<RecordScope>
+              value={scope.value}
+              onValueChange={(value) => {
+                if (value) scope.onChange(value)
+              }}
+            >
+              <SelectTrigger
+                aria-label={t('recordScope')}
+                className="h-[38px] w-auto max-w-full rounded-full bg-card text-sm"
+              >
+                <SelectValue>
+                  {scope.value === 'current' ? t('currentRecords') : t('archivedRecords')}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="current">{t('currentRecords')}</SelectItem>
+                <SelectItem value="archived">{t('archivedRecords')}</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+          {fields
+            .filter(({ id, type }) => type === 'date' && (id === 'created_at' || id === 'paid_at'))
+            .map(({ id, label }) => (
+              <PeriodFilter key={id} field={id} label={label} filter={filter} onFilter={onFilter} />
+            ))}
+          {quickFields.map((field) => {
+            const config = fields.find((item) => item.id === field)
+            if (config?.type !== 'enum') return null
+            const current = filter.conditions.find((item) => item.id === `quick-${field}`)
+            const value = Array.isArray(current?.value) ? String(current.value[0]) : 'all'
+            return (
+              <Select
+                key={field}
+                value={value}
+                onValueChange={(next) => {
+                  if (!next) return
+                  const conditions = filter.conditions.filter(
+                    (item) => item.id !== `quick-${field}`,
+                  )
+                  onFilter({
+                    ...filter,
+                    conditions:
+                      next === 'all'
+                        ? conditions
+                        : [
+                            ...conditions,
+                            { id: `quick-${field}`, field, operator: 'in', value: [next] },
+                          ],
+                  })
+                }}
+              >
+                <SelectTrigger
+                  aria-label={config.label}
+                  className="h-[38px] w-auto max-w-full rounded-full bg-card text-sm"
+                >
+                  <SelectValue>
+                    {value === 'all'
+                      ? config.label
+                      : config.options.find((item) => item.value === value)?.label}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('all')}</SelectItem>
+                  {config.options.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )
+          })}
+          <FilterBuilder
+            value={{
+              ...filter,
+              conditions: filter.conditions.filter((item) => !item.id.startsWith('quick-')),
+            }}
+            onChange={(next) =>
+              onFilter({
+                ...next,
+                conditions: [
+                  ...filter.conditions.filter((item) => item.id.startsWith('quick-')),
+                  ...next.conditions,
+                ],
+              })
+            }
+            fieldsConfig={fields}
+            triggerLabel={t('moreFiltersLabel')}
+            workspace
+          />
+          {(filter.conditions.length > 0 || search || scope?.value === 'archived') && (
+            <Button
+              variant="ghost"
+              size="toolbar"
+              shape="pill"
+              className="h-[38px]"
+              onClick={onReset}
+            >
+              {t('reset')}
+            </Button>
+          )}
         </div>
       </div>
       {filter.conditions.length > 0 && (
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 px-0.5">
+        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 px-0.5">
           <FilterChips value={filter} onChange={onFilter} fieldsConfig={fields} />
         </div>
       )}

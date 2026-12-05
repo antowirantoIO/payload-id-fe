@@ -19,40 +19,30 @@ export async function AuthCard({
 }: AuthCardProps) {
   const t = await getTranslations('auth.access')
   return (
-    <div className="w-full min-w-0 space-y-6 rounded-lg border bg-card shadow-sm p-6 text-card-foreground sm:p-8">
-      {/* Header */}
-      <div className="min-w-0 space-y-5">
-        {Icon && (
-          <div className="flex min-w-0 items-center gap-3 text-xs leading-4 font-medium text-muted-foreground">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-md border bg-background text-primary">
-              <Icon className="size-4" />
-            </span>
-            <span className="min-w-0 truncate">{t('secureAccess')}</span>
-          </div>
-        )}
-        <div className="min-w-0 space-y-2.5">
-          <h1 className="text-balance break-words text-2xl leading-8 font-semibold tracking-tight">
+    <section aria-labelledby="auth-title" className="w-full min-w-0 space-y-7">
+      {Icon && (
+        <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
+          <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+          {t('secureAccess')}
+        </div>
+      )}
+      <div className="space-y-7">
+        <div className="min-w-0 space-y-2">
+          <h1
+            id="auth-title"
+            className="text-3xl leading-tight font-semibold tracking-tight text-balance wrap-break-word sm:text-4xl"
+          >
             {title}
           </h1>
           {description && (
-            <p className="break-words text-muted-foreground text-sm leading-relaxed">
-              {description}
-            </p>
+            <p className="text-sm leading-5 wrap-break-word text-muted-foreground">{description}</p>
           )}
         </div>
-      </div>
-
-      {/* Body */}
-      <div className="min-w-0 border-t pt-6 [&_button]:rounded-md [&_button.w-full]:h-auto [&_button.w-full]:min-h-11 [&_button.w-full]:whitespace-normal [&_input]:h-10 [&_input]:rounded-md [&_input]:bg-background [&_input]:shadow-none [&_[data-slot=select-trigger]]:rounded-md [&_[data-slot=select-value]]:truncate">
         {children}
+        {footer && (
+          <div className="border-t pt-4 text-center text-sm text-muted-foreground">{footer}</div>
+        )}
       </div>
-
-      {/* Footer */}
-      {footer && (
-        <div className="min-w-0 break-words border-t pt-5 text-center text-muted-foreground text-sm [&_a]:text-foreground [&_a]:decoration-primary [&_a]:decoration-2 [&_a]:underline-offset-4 hover:[&_a]:text-primary">
-          {footer}
-        </div>
-      )}
-    </div>
+    </section>
   )
 }

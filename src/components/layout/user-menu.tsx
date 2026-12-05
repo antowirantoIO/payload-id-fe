@@ -18,11 +18,12 @@ import { useRouter } from '@/i18n/navigation'
 interface UserMenuProps {
   email: string
   name?: string | null
+  workspaceLabel?: string
 }
 
 import { accountInitials } from './account-initials'
 
-export function UserMenu({ email, name }: UserMenuProps) {
+export function UserMenu({ email, name, workspaceLabel }: UserMenuProps) {
   const t = useTranslations('common')
   const tc = useTranslations('dashboardChrome')
   const router = useRouter()
@@ -32,13 +33,21 @@ export function UserMenu({ email, name }: UserMenuProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={tc('userMenu')}
-        className="flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex min-h-11 items-center gap-2.5 rounded-md px-1.5 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <Avatar className="size-8 ring-2 ring-border/50 ring-offset-1 ring-offset-background">
-          <AvatarFallback className="bg-primary/10 text-[11px] font-medium text-primary">
+        <Avatar className="size-9">
+          <AvatarFallback className="bg-primary/15 text-xs font-medium text-secondary-foreground">
             {accountInitials(name, email)}
           </AvatarFallback>
         </Avatar>
+        <span className="hidden max-w-32 min-w-0 text-left leading-4 lg:block">
+          <span className="block truncate font-semibold">{name || t('myAccount')}</span>
+          {workspaceLabel && (
+            <span className="block truncate text-[11px] text-muted-foreground">
+              {workspaceLabel}
+            </span>
+          )}
+        </span>
         <ChevronDownIcon className="text-muted-foreground hidden size-3.5 sm:block" />
       </DropdownMenuTrigger>
 

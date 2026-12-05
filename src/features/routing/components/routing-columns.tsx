@@ -41,7 +41,7 @@ export function buildRoutingColumns(
           <button
             type="button"
             onClick={() => inspect(row.original)}
-            className="min-h-9 font-mono text-sm text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            className="min-h-7 font-mono text-xs text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             {row.original[key]}
           </button>

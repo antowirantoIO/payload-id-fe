@@ -99,6 +99,11 @@
     "subjectOptional": "Optional — brief title"
   },
   "dashboardChrome": {
+    "portal": "Dashboard",
+    "quickSearch": "Quick search",
+    "noPages": "No matching pages.",
+    "home": "Home",
+    "breadcrumb": "Breadcrumb",
     "overview": "Overview",
     "dashboard": "Dashboard",
     "reports": "Reports",

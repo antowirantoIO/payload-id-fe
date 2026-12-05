@@ -2,9 +2,13 @@
 
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
+import { Building2, MapPin, Wallet } from 'lucide-react'
+import { WorkspacePanel } from '@/components/shared/dashboard/workspace-panel'
+import { FormSection } from '@/components/shared/form-section'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
   SelectContent,
@@ -14,6 +18,12 @@ import {
 } from '@/components/ui/select'
 import { businessTypes, type Merchant, tiers } from '../lib/model'
 import { validateMerchant } from '../lib/validate-merchant'
+
+const steps = [
+  { id: 'business', icon: Building2 },
+  { id: 'addressRegistration', icon: MapPin },
+  { id: 'settlementIntegration', icon: Wallet },
+] as const
 
 export function MerchantForm({
   initial,
@@ -64,7 +74,7 @@ export function MerchantForm({
           if (value !== null) update(key, value)
         }}
       >
-        <SelectTrigger id={`merchant-${key}`} className="h-10 w-full rounded-md">
+        <SelectTrigger id={`merchant-${key}`} className="w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -94,8 +104,10 @@ export function MerchantForm({
           }))
         }}
       >
-        <SelectTrigger id="merchant-tenant" className="h-10 w-full rounded-md">
-          <SelectValue placeholder={t('fields.tenant')} />
+        <SelectTrigger id="merchant-tenant" className="w-full">
+          <SelectValue placeholder={t('fields.tenant')}>
+            {draft.tenant_id ? draft.tenant || draft.tenant_id : undefined}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           {tenants.map((tenant) => (
@@ -108,107 +120,160 @@ export function MerchantForm({
     </div>
   )
   return (
-    <section className="rounded-lg border bg-card p-4 sm:p-6">
-      <div className="flex flex-wrap gap-2 border-b pb-3">
-        {(['business', 'addressRegistration', 'settlementIntegration'] as const).map(
-          (id, index) => (
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
+      <WorkspacePanel>
+        <div className="mb-4 border-b pb-4 text-center">
+          <span className="mx-auto grid size-16 place-items-center rounded-lg border bg-secondary text-primary">
+            <Building2 aria-hidden="true" className="size-7" />
+          </span>
+          <p className="mt-3 font-semibold wrap-anywhere">{initial.name || t('addMerchant')}</p>
+          {initial.code && (
+            <p className="mt-1 font-mono text-xs text-muted-foreground wrap-anywhere">
+              {initial.code}
+            </p>
+          )}
+        </div>
+        <nav aria-label={t('editorSections')} className="grid gap-1">
+          {steps.map(({ id, icon: Icon }, index) => (
             <Button
               key={id}
+              type="button"
               variant={step === index ? 'secondary' : 'ghost'}
-              size="sm"
+              size="toolbar"
+              aria-current={step === index ? 'step' : undefined}
+              className="h-auto min-h-[38px] justify-start whitespace-normal text-left"
               onClick={() => setStep(index)}
             >
-              {index + 1}. {t(id)}
+              <Icon aria-hidden="true" />
+              {t(id)}
             </Button>
-          ),
-        )}
-      </div>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          const result = validateMerchant(draft, initial, existing)
-          if (result.error) {
-            setError(
-              result.error.key === 'https'
-                ? t('validationHttps', { field: t(`urlFields.${result.error.field}`) })
-                : t(result.error.key === 'required' ? 'validationRequired' : 'validationDuplicate'),
-            )
-            setStep(result.error.step)
-            return
-          }
-          onSave(result.merchant)
-        }}
-        className="space-y-5"
-      >
-        <div
-          className="grid gap-4 sm:grid-cols-2"
-          hidden={step !== 0}
-          style={step !== 0 ? { display: 'none' } : undefined}
-        >
-          {tenantSelect}
-          {text('code', t('fields.code'))}
-          {text('name', t('fields.name'))}
-          {text('legal_name', t('fields.legal_name'))}
-          {select('business_type', t('fields.business_type'), businessTypes)}
-          {text('business_category', t('fields.formCategory'))}
-          {select('tier', t('fields.tier'), tiers)}
+          ))}
+        </nav>
+      </WorkspacePanel>
+      <WorkspacePanel>
+        <div className="mb-5 border-b pb-3">
+          <h2 className="text-lg font-semibold">{t(steps[step].id)}</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">{t('editorDescription')}</p>
         </div>
-        <div
-          className="grid gap-4 sm:grid-cols-2"
-          style={step !== 1 ? { display: 'none' } : undefined}
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            const result = validateMerchant(draft, initial, existing)
+            if (result.error) {
+              setError(
+                result.error.key === 'https'
+                  ? t('validationHttps', { field: t(`urlFields.${result.error.field}`) })
+                  : t(
+                      result.error.key === 'required'
+                        ? 'validationRequired'
+                        : 'validationDuplicate',
+                    ),
+              )
+              setStep(result.error.step)
+              return
+            }
+            onSave(result.merchant)
+          }}
+          className="space-y-5"
         >
-          {text('address', t('fields.address'))}
-          {text('city', t('fields.city'))}
-          {text('province', t('fields.province'))}
-          {text('postal_code', t('fields.postal_code'))}
-          {text('npwp', t('fields.npwp'))}
-          {text('nib', t('fields.nib'))}
-          {text('website', t('fields.website'))}
-        </div>
-        <div
-          className="grid gap-4 sm:grid-cols-2"
-          style={step !== 2 ? { display: 'none' } : undefined}
-        >
-          {select('settlement_mode', t('fields.settlement_mode'), ['BANK', 'WALLET'])}
-          {select('settlement_schedule', t('fields.formSchedule'), ['H+1', 'H+2', 'H+3', 'MANUAL'])}
-          {text('callback_url', t('fields.callback_url'))}
-          {text('callback_url_sandbox', t('fields.callback_url_sandbox'))}
-          {text('ip_whitelist', t('fields.formIp'))}
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={draft.is_sandbox}
-              onChange={(event) => update('is_sandbox', event.target.checked)}
-            />
-            {t('sandboxEnvironment')}
-          </label>
-        </div>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <p className="text-xs text-muted-foreground">{t('requiredHint')}</p>
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose}>
-            {t('cancel')}
-          </Button>
-          {step > 0 && (
-            <Button type="button" variant="outline" onClick={() => setStep((value) => value - 1)}>
-              {t('back')}
-            </Button>
+          {step === 0 && (
+            <FormSection number={1} title={t('detail.businessIdentity')}>
+              {tenantSelect}
+              {text('code', t('fields.code'))}
+              {text('name', t('fields.name'))}
+              {text('legal_name', t('fields.legal_name'))}
+              {select('business_type', t('fields.business_type'), businessTypes)}
+              {text('business_category', t('fields.formCategory'))}
+              {select('tier', t('fields.tier'), tiers)}
+            </FormSection>
           )}
-          {step < 2 ? (
-            <Button key="continue" type="button" onClick={() => setStep((value) => value + 1)}>
-              {t('continue')}
-            </Button>
-          ) : (
-            <Button key="save" type="submit" disabled={isSaving}>
-              {t('saveMerchant')}
-            </Button>
+          {step === 1 && (
+            <>
+              <FormSection number={1} title={t('detail.businessAddress')}>
+                <div className="grid gap-2 sm:col-span-2">
+                  <Label htmlFor="merchant-address">{t('fields.address')}</Label>
+                  <Textarea
+                    id="merchant-address"
+                    name="address"
+                    value={draft.address}
+                    maxLength={500}
+                    onChange={(event) => update('address', event.target.value)}
+                  />
+                </div>
+                {text('city', t('fields.city'))}
+                {text('province', t('fields.province'))}
+                {text('postal_code', t('fields.postal_code'))}
+              </FormSection>
+              <FormSection number={2} title={t('detail.registration')}>
+                {text('npwp', t('fields.npwp'))}
+                {text('nib', t('fields.nib'))}
+                {text('website', t('fields.website'))}
+              </FormSection>
+            </>
           )}
-        </div>
-      </form>
-    </section>
+          {step === 2 && (
+            <>
+              <FormSection number={1} title={t('detail.settlementSettings')}>
+                {select('settlement_mode', t('fields.settlement_mode'), ['BANK', 'WALLET'])}
+                {select('settlement_schedule', t('fields.formSchedule'), [
+                  'H+1',
+                  'H+2',
+                  'H+3',
+                  'MANUAL',
+                ])}
+              </FormSection>
+              <FormSection number={2} title={t('detail.integrationSettings')}>
+                {text('callback_url', t('fields.callback_url'))}
+                {text('callback_url_sandbox', t('fields.callback_url_sandbox'))}
+                {text('ip_whitelist', t('fields.formIp'))}
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={draft.is_sandbox}
+                    onChange={(event) => update('is_sandbox', event.target.checked)}
+                  />
+                  {t('sandboxEnvironment')}
+                </label>
+              </FormSection>
+            </>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">{t('requiredHint')}</p>
+          <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
+            <Button size="toolbar" type="button" variant="outline" onClick={onClose}>
+              {t('cancel')}
+            </Button>
+            {step > 0 && (
+              <Button
+                size="toolbar"
+                type="button"
+                variant="outline"
+                onClick={() => setStep((value) => value - 1)}
+              >
+                {t('back')}
+              </Button>
+            )}
+            {step < 2 ? (
+              <Button
+                size="toolbar"
+                key="continue"
+                type="button"
+                onClick={() => setStep((value) => value + 1)}
+              >
+                {t('continue')}
+              </Button>
+            ) : (
+              <Button size="toolbar" key="save" type="submit" disabled={isSaving}>
+                {t('saveMerchant')}
+              </Button>
+            )}
+          </div>
+        </form>
+      </WorkspacePanel>
+    </div>
   )
 }

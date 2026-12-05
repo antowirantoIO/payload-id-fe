@@ -7,15 +7,14 @@ import type {
   SortingState,
   VisibilityState,
 } from '@tanstack/react-table'
-import { Copy, Download, RefreshCw } from 'lucide-react'
+import { Copy, Download } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
-import { WorkspaceHeader } from '@/components/shared/dashboard/workspace-header'
 import { DataTableSidePanel } from '@/components/shared/data-table/data-table-side-panel'
-import type { FilterGroup } from '@/components/shared/data-table/filters'
-import { SaveViewDialog } from '@/components/shared/data-table/save-view-dialog'
+import { EMPTY_FILTER, type FilterGroup } from '@/components/shared/data-table/filters'
+import { applyTableFilter } from '@/components/shared/data-table/lib/apply-filter'
 import { TableWorkspace } from '@/components/shared/data-table/table-workspace'
-import { WorkspaceSavedViews } from '@/components/shared/data-table/workspace-saved-views'
+import { WorkspaceListHeader } from '@/components/shared/data-table/workspace-list-header'
 import { RecordSection } from '@/components/shared/record-section'
 import { SemanticStatus, type StatusTone } from '@/components/shared/semantic-status'
 import { Button } from '@/components/ui/button'
@@ -23,16 +22,6 @@ import { useRouter } from '@/i18n/navigation'
 import { type WorkspaceProfile, workspaceFor } from '@/lib/auth/workspace'
 import { downloadFile } from '@/lib/download'
 import type { Payout, PayoutAction, PayoutFilters } from '../contracts'
-import {
-  payoutDefaultDensity,
-  payoutDefaultPinning,
-  payoutDefaultSorting,
-  payoutDefaultVisibility,
-  payoutEmptyFilter,
-  payoutTabStatuses,
-  payoutTabs,
-  usePayoutSavedViews,
-} from '../hooks/use-payout-saved-views'
 import { exportPayoutsCsv } from '../lib/export'
 import { filterPayouts, loadMockPayouts } from '../lib/mock'
 import {
@@ -42,6 +31,11 @@ import {
   maskAccountNumber,
   type PayoutAccess,
 } from '../lib/model'
+import {
+  payoutDefaultPinning,
+  payoutDefaultSorting,
+  payoutDefaultVisibility,
+} from '../lib/table-config'
 
 const statusTone: Record<string, StatusTone> = {
   SUCCESS: 'success',
@@ -55,18 +49,18 @@ const statusTone: Record<string, StatusTone> = {
 
 export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
   const t = useTranslations('payouts')
+  const table = useTranslations('table')
   const locale = useLocale()
   const router = useRouter()
   const [rows, setRows] = useState<Payout[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [tab, setTab] = useState<(typeof payoutTabs)[number]>('all')
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState<FilterGroup>(payoutEmptyFilter)
+  const [filter, setFilter] = useState<FilterGroup>(EMPTY_FILTER)
   const [selection, setSelection] = useState<RowSelectionState>({})
   const [sorting, setSorting] = useState<SortingState>(payoutDefaultSorting)
   const [visibility, setVisibility] = useState<VisibilityState>(payoutDefaultVisibility)
   const [pinning, setPinning] = useState(payoutDefaultPinning)
-  const [density, setDensity] = useState<'compact' | 'normal' | 'comfortable'>(payoutDefaultDensity)
+  const [density, setDensity] = useState<'compact' | 'normal' | 'comfortable'>('normal')
   const access: PayoutAccess = useMemo(() => {
     const workspace = workspaceFor(profile)
     return {
@@ -92,8 +86,15 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
   })
   const filters: PayoutFilters = useMemo(() => ({ search }), [search])
   const visible = useMemo(() => {
-    const filtered = filterPayouts(rows, filters, access.scope).filter(
-      (row) => !payoutTabStatuses[tab].length || payoutTabStatuses[tab].includes(row.status),
+    const filtered = applyTableFilter(
+      filterPayouts(rows, filters, access.scope),
+      filter,
+      (row, field) => {
+        if (field === 'merchant.name') return row.merchant?.name
+        if (field === 'payout_detail.destination_bank_code')
+          return row.payout_detail?.destination_bank_code
+        return row[field as keyof Payout]
+      },
     )
     const sort = sorting[0]
     if (!sort) return filtered
@@ -106,12 +107,7 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
           : String(a).localeCompare(String(b), undefined, { numeric: true })
       return sort.desc ? -result : result
     })
-  }, [access.scope, filters, rows, sorting, tab])
-  const viewState = useMemo(
-    () => ({ search, filter, sorting, visibility, pinning, density, tab }),
-    [search, filter, sorting, visibility, pinning, density, tab],
-  )
-  const saved = usePayoutSavedViews(viewState)
+  }, [access.scope, filter, filters, rows, sorting])
   const fields = [
     {
       id: 'status',
@@ -141,7 +137,7 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
       cell: ({ row }) => (
         <button
           type="button"
-          className="min-h-9 font-mono text-sm font-medium text-primary hover:underline"
+          className="min-h-7 font-mono text-xs font-medium text-primary hover:underline"
           onClick={() => setSelectedId(row.original.id)}
         >
           {row.original.platform_reference_id}
@@ -263,82 +259,30 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
   }
   function resetFilters() {
     setSearch('')
-    setFilter(payoutEmptyFilter)
+    setFilter(EMPTY_FILTER)
     setSelection({})
-    saved.setActiveViewId(null)
-  }
-  function selectView(view: (typeof saved.views)[number] | null) {
-    if (!view) {
-      resetFilters()
-      setTab('all')
-      setSorting(payoutDefaultSorting)
-      setVisibility(payoutDefaultVisibility)
-      setPinning(payoutDefaultPinning)
-      setDensity(payoutDefaultDensity)
-      return
-    }
-    setSearch(view.search)
-    setFilter(structuredClone(view.filter))
-    setTab(view.tab as (typeof payoutTabs)[number])
-    setSorting(structuredClone(view.sorting))
-    setVisibility({ ...view.visibility })
-    setPinning(structuredClone(view.pinning))
-    setDensity(view.density)
-    setSelection({})
-    saved.setActiveViewId(view.id)
   }
   const currentPayout = rows.find((payout) => payout.id === selectedId) ?? null
-  function applyView(view?: (typeof saved.views)[number]) {
-    if (!view) return selectView(null)
-    setSearch(view.search)
-    setFilter(structuredClone(view.filter))
-    setTab(view.tab as (typeof payoutTabs)[number])
-    setSorting(structuredClone(view.sorting))
-    setVisibility({ ...view.visibility })
-    setPinning(structuredClone(view.pinning))
-    setDensity(view.density)
-    setSelection({})
-    saved.setActiveViewId(view.id)
-  }
   function actionHandler(action: PayoutAction) {
     if (!currentPayout || !canTakeAction(currentPayout, action, access)) return
     const updated = applyPayoutAction(currentPayout, action, access)
     setRows((previous) => previous.map((row) => (row.id === updated.id ? updated : row)))
   }
   return (
-    <div className="space-y-5">
-      <WorkspaceHeader
+    <div className="space-y-3">
+      <WorkspaceListHeader
         title={t('title')}
         description={t('description')}
-        actions={
-          <>
-            <Button variant="outline" onClick={() => query.refetch()}>
-              <RefreshCw className="size-3.5" />
-              {t('refresh')}
-            </Button>
-            <Button variant="outline" onClick={() => handleExport(visible)}>
-              <Download className="size-3.5" />
-              {t('export')}
-            </Button>
-            {access.canCreate && (
-              <Button onClick={() => router.push('/payouts/create')}>{t('create')}</Button>
-            )}
-          </>
+        refresh={{ disabled: query.isFetching, onClick: () => void query.refetch() }}
+        exportCsv={{ disabled: !visible.length, onClick: () => handleExport(visible) }}
+        create={
+          access.canCreate
+            ? { label: t('create'), onClick: () => router.push('/payouts/create') }
+            : undefined
         }
       />
       <TableWorkspace
         label={t('title')}
-        notice={t('workspaceNotice')}
-        tabs={{
-          items: payoutTabs.map((value) => ({ value, label: t(value) })),
-          value: tab,
-          onChange: (value) => {
-            setTab(value as (typeof payoutTabs)[number])
-            setSelection({})
-            saved.setActiveViewId(null)
-          },
-        }}
-        loadingLabel={t('loading')}
         isLoading={query.isPending}
         isFetching={query.isFetching}
         error={
@@ -381,8 +325,6 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
             total: visible.length,
           })
         }
-        paginationLabel={t('pagination')}
-        sortLabel={t('sort')}
         selectionLabel={t('selectedRows')}
         bulkBarVariant="soft"
         toolbar={{
@@ -390,13 +332,11 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
           onSearch: (value) => {
             setSearch(value)
             setSelection({})
-            saved.setActiveViewId(null)
           },
           filter,
           onFilter: (value) => {
             setFilter(value)
             setSelection({})
-            saved.setActiveViewId(null)
           },
           sort:
             sorting.length === 1
@@ -418,19 +358,6 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
                     ? [{ id: 'amount', desc: false }]
                     : [{ id: 'created_at', desc: true }],
             ),
-          savedViews: (
-            <WorkspaceSavedViews
-              label={t('savedViews')}
-              hint={t('savedViewsHint')}
-              defaultViewLabel={t('all')}
-              views={saved.views}
-              activeViewId={saved.activeViewId}
-              onSaveNew={() => saved.setSaveOpen(true)}
-              onSelect={(view) => applyView(saved.views.find((item) => item.id === view?.id))}
-              onSetDefault={saved.setDefault}
-              onDelete={saved.remove}
-            />
-          ),
           onReset: resetFilters,
           fields,
           quickFields: ['status'],
@@ -442,12 +369,10 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
           ],
           searchLabel: t('search'),
           searchPlaceholder: t('searchPlaceholder'),
-          multiSearchDescription: t('multiSearchDescription'),
-          multiSearchPlaceholder: 'PAY-0000001\nPAYOUT-00002',
         }}
         bulkActions={[
           {
-            label: t('exportSelected'),
+            label: table('exportSelectedCsv'),
             icon: Download,
             onSelect: (ids) => handleExport(visible.filter((row) => ids.includes(row.id))),
           },
@@ -464,11 +389,6 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
             },
           },
         ]}
-      />
-      <SaveViewDialog
-        open={saved.saveOpen}
-        onOpenChange={saved.setSaveOpen}
-        onSubmit={(input) => saved.save(input)}
       />
       {currentPayout && (
         <DataTableSidePanel

@@ -7,12 +7,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-jakarta-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-inter);
+  --font-heading: var(--font-inter);
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
-  --text-sm: 0.875rem;
+  --text-sm: 0.8125rem;
   --text-sm--line-height: 1.25rem;
   --text-base: 1rem;
   --text-base--line-height: 1.5rem;
@@ -56,7 +56,7 @@
 
   --radius-sm: 0.625rem;
   --radius-md: 0.75rem;
-  --radius-lg: 1rem;
+  --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
@@ -77,90 +77,99 @@
   --shadow-card-hover: 0 4px 12px -2px oklch(0 0 0 / 0.06), 0 16px 32px -8px oklch(0 0 0 / 0.08);
 }
 
-/* Soft Sky: cloud surfaces, denim actions, and independent semantic statuses. */
+/* Portal baseline: Bayarind reference geometry and semantic theme tokens. */
 :root {
-  --background: #f5f7fa;
-  --foreground: #283341;
-  --surface: #edf1f7;
-  --surface-foreground: #283341;
+  --background: #fafafa;
+  --foreground: #101828;
+  --surface: #f8fafc;
+  --surface-foreground: #101828;
   --card: #ffffff;
-  --card-foreground: #283341;
+  --card-foreground: #3e3a4a;
   --popover: #ffffff;
-  --popover-foreground: #283341;
-  --primary: #355d91;
+  --popover-foreground: #3e3a4a;
+  --primary: #064cad;
   --primary-foreground: #ffffff;
-  --secondary: #edf2f9;
-  --secondary-foreground: #405673;
-  --muted: #eef2f7;
-  --muted-foreground: #5f6c7d;
-  --accent: #e7effb;
-  --accent-foreground: #355d91;
+  --secondary: #e6eef9;
+  --secondary-foreground: #16477f;
+  --muted: #f1f2f4;
+  --muted-foreground: #626878;
+  --accent: #dee9f8;
+  --accent-foreground: #064cad;
   --destructive: #b91c1c;
-  --success: #047857;
+  --success: #00796f;
   --warning: #92400e;
-  --info: #1d4ed8;
-  --border: #e0e6ee;
-  --input: #7d8ca0;
-  --ring: #355d91;
+  --info: #064cad;
+  --border: #e3e5ea;
+  --input: #818a99;
+  --ring: #064cad;
   --highlight: #92400e;
   --highlight-foreground: #ffffff;
-  --glow: #355d91;
+  --glow: #064cad;
   --chart-1: oklch(0.596 0.145 163.225);
   --chart-2: oklch(0.628 0.178 254);
   --chart-3: oklch(0.745 0.172 75.6);
   --chart-4: oklch(0.65 0.2 320);
   --chart-5: oklch(0.577 0.245 27.325);
   --radius: 1rem;
+  --portal-panel-radius: 12px;
+  --portal-field-radius: 8px;
+  --portal-field-height: 38px;
   --sidebar: #ffffff;
-  --sidebar-foreground: #46566c;
-  --sidebar-primary: #355d91;
+  --sidebar-foreground: #3e3a4a;
+  --sidebar-primary: #064cad;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e7effb;
-  --sidebar-accent-foreground: #355d91;
-  --sidebar-border: #e0e6ee;
-  --sidebar-ring: #355d91;
+  --sidebar-accent: #064cad;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #e3e5ea;
+  --sidebar-ring: #064cad;
+  --portal-canvas: linear-gradient(180deg, #dfe7f3, #f8fbea);
+  --portal-band: #1f5eb3;
+  --portal-band-foreground: #ffffff;
 }
 
 .dark {
-  --background: #18202c;
-  --foreground: #edf2fa;
-  --surface: #273348;
-  --surface-foreground: #edf2fa;
-  --card: #202b3b;
-  --card-foreground: #edf2fa;
-  --popover: #273348;
-  --popover-foreground: #edf2fa;
-  --primary: #a9c9f7;
-  --primary-foreground: #1b304e;
-  --secondary: #2a384d;
-  --secondary-foreground: #d8e4f6;
-  --muted: #2a384d;
-  --muted-foreground: #afbdd1;
-  --accent: #2b4263;
-  --accent-foreground: #c7dcfb;
+  --background: #18181c;
+  --foreground: #f1eff3;
+  --surface: #27262c;
+  --surface-foreground: #f1eff3;
+  --card: #202025;
+  --card-foreground: #f1eff3;
+  --popover: #28272e;
+  --popover-foreground: #f1eff3;
+  --primary: #a6caff;
+  --primary-foreground: #122949;
+  --secondary: #2d2c34;
+  --secondary-foreground: #e1dee7;
+  --muted: #2d2c34;
+  --muted-foreground: #b7b3c0;
+  --accent: #263e5d;
+  --accent-foreground: #d5e8ff;
   --destructive: #fca5a5;
   --success: #6ee7b7;
   --warning: #fcd34d;
   --info: #93c5fd;
-  --border: #36465c;
-  --input: #8190a5;
-  --ring: #a9c9f7;
+  --border: #393740;
+  --input: #86828f;
+  --ring: #a6caff;
   --highlight: #fcd34d;
   --highlight-foreground: #1c1917;
-  --glow: #a9c9f7;
+  --glow: #a6caff;
   --chart-1: oklch(0.765 0.177 163.223);
   --chart-2: oklch(0.7 0.165 254);
   --chart-3: oklch(0.82 0.165 84);
   --chart-4: oklch(0.72 0.18 320);
   --chart-5: oklch(0.704 0.191 22.216);
-  --sidebar: #202b3b;
-  --sidebar-foreground: #d8e4f6;
-  --sidebar-primary: #a9c9f7;
-  --sidebar-primary-foreground: #1b304e;
-  --sidebar-accent: #2b4263;
-  --sidebar-accent-foreground: #c7dcfb;
-  --sidebar-border: #36465c;
-  --sidebar-ring: #a9c9f7;
+  --sidebar: #1d1c21;
+  --sidebar-foreground: #d1ced8;
+  --sidebar-primary: #a6caff;
+  --sidebar-primary-foreground: #122949;
+  --sidebar-accent: #263e5d;
+  --sidebar-accent-foreground: #d5e8ff;
+  --sidebar-border: #393740;
+  --sidebar-ring: #a6caff;
+  --portal-canvas: linear-gradient(180deg, #19283c, #1a2422);
+  --portal-band: #1e4b83;
+  --portal-band-foreground: #ffffff;
 }
 
 @layer base {
@@ -169,7 +178,6 @@
   }
   body {
     @apply bg-background text-foreground font-sans text-sm leading-5 antialiased;
-    font-feature-settings: 'cv11', 'ss01', 'ss03';
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -187,6 +195,23 @@
 }
 
 @layer components {
+  .portal-canvas {
+    background: var(--portal-canvas) fixed;
+  }
+
+  .portal-hero {
+    background:
+      radial-gradient(110% 140% at 0 0, #5b8def59 0%, transparent 55%),
+      radial-gradient(40% 95% at 95% 120%, #77a94280 0%, transparent 64%),
+      linear-gradient(120deg, #031c47, #064cad 55%, #0a3d8a);
+    color: #fff;
+  }
+
+  .portal-band {
+    background: var(--portal-band);
+    color: var(--portal-band-foreground);
+  }
+
   /* Subtle gradient surface — used for hero cards, callouts */
   .surface-gradient {
     background: linear-gradient(180deg, var(--surface) 0%, var(--background) 100%);
@@ -245,6 +270,11 @@
 }
 
 @layer utilities {
+  [data-slot='workspace-search-tools'] :is(input, button),
+  [data-slot='workspace-quick-filters'] button {
+    @apply font-sans text-[13px] leading-5 font-normal;
+  }
+
   /* Text gradient — for hero titles */
   .text-gradient {
     background: linear-gradient(

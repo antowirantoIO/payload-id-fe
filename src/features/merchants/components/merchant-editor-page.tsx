@@ -1,9 +1,18 @@
 'use client'
 
+import { ArrowLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
+import { WorkspaceHeader } from '@/components/shared/dashboard/workspace-header'
+import { buttonVariants } from '@/components/ui/button'
 import { Link, useRouter } from '@/i18n/navigation'
-import { toMerchant, useMerchant, useMerchants, useSaveMerchant, useTenants } from '../hooks/use-merchants'
+import {
+  toMerchant,
+  useMerchant,
+  useMerchants,
+  useSaveMerchant,
+  useTenants,
+} from '../hooks/use-merchants'
 import { emptyMerchant } from '../lib/model'
 import { MerchantForm } from './merchant-form'
 import { MerchantNotFound } from './merchant-not-found'
@@ -30,17 +39,24 @@ export function MerchantEditorPage({ merchantId }: { merchantId?: string }) {
   if (!merchant) return <MerchantNotFound />
 
   const back = merchantId ? `/merchants/${merchantId}` : '/merchants'
+  const title = t(merchantId ? 'editMerchant' : 'addMerchant')
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <Link href={back} className="text-sm text-primary underline">
-        {merchantId ? t('backToMerchant') : t('backToMerchants')}
-      </Link>
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {merchantId ? t('editMerchant') : t('addMerchant')}
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t('editorDescription')}</p>
-      </header>
+    <div className="space-y-4">
+      <WorkspaceHeader
+        title={title}
+        description={t('editorDescription')}
+        breadcrumb={[
+          { href: '/merchants', label: t('title') },
+          ...(merchantId ? [{ href: back, label: t('detail.title') }] : []),
+          { label: title },
+        ]}
+        actions={
+          <Link href={back} className={buttonVariants({ variant: 'secondary', size: 'toolbar' })}>
+            <ArrowLeft aria-hidden="true" />
+            {merchantId ? t('backToMerchant') : t('backToMerchants')}
+          </Link>
+        }
+      />
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}

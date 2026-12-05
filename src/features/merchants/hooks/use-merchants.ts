@@ -130,7 +130,8 @@ export function useSaveMerchant() {
       const payload = toWritePayload(merchant)
       return id ? updateMerchant(id, payload) : createMerchant(payload)
     },
-    onSuccess: () => {
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['iam', 'merchant', saved.id], saved)
       void queryClient.invalidateQueries({ queryKey: ['iam', 'merchants'] })
     },
   })

@@ -1,15 +1,14 @@
 'use client'
 
 import type { RowSelectionState, SortingState } from '@tanstack/react-table'
-import { Download, Plus, RefreshCw } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
-import { WorkspaceHeader } from '@/components/shared/dashboard/workspace-header'
 import { DataTableSidePanel } from '@/components/shared/data-table/data-table-side-panel'
 import { EMPTY_FILTER, type FilterGroup } from '@/components/shared/data-table/filters'
 import { applyTableFilter } from '@/components/shared/data-table/lib/apply-filter'
 import { TableWorkspace } from '@/components/shared/data-table/table-workspace'
-import { WorkspaceViewControl } from '@/components/shared/data-table/workspace-view-control'
+import { WorkspaceListHeader } from '@/components/shared/data-table/workspace-list-header'
 import { RecordSection } from '@/components/shared/record-section'
 import { Button } from '@/components/ui/button'
 import {
@@ -36,12 +35,13 @@ export function RoutingPage({ permissions }: { permissions: string[] }) {
 }
 function RoutingWorkspace({ permissions }: { permissions: string[] }) {
   const t = useTranslations('routing')
+  const table = useTranslations('table')
   const local = useRoutingDemo()
   const canCreate = permissions.includes('merchant_provider_channel.create')
   const canUpdate = permissions.includes('merchant_provider_channel.update')
   const canDelete = permissions.includes('merchant_provider_channel.delete')
   const [search, setSearch] = useState('')
-  const [tab, setTab] = useState('all')
+  const [scope, setScope] = useState<'current' | 'archived'>('current')
   const [filter, setFilter] = useState<FilterGroup>(EMPTY_FILTER)
   const [selection, setSelection] = useState<RowSelectionState>({})
   const [sorting, setSorting] = useState<SortingState>([{ id: 'updated', desc: true }])
@@ -51,18 +51,18 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
   const [action, setAction] = useState<'enable' | 'disable' | 'archive' | 'restore' | null>(null)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
-  const source = tab === 'archived' ? local.deleted : local.rows
+  const source = scope === 'archived' ? local.deleted : local.rows
   const visible = useMemo(
     () =>
-      applyTableFilter(
-        filterRouting(source, search, tab === 'ACTIVE' || tab === 'INACTIVE' ? tab : ''),
-        filter,
+      applyTableFilter(filterRouting(source, search, ''), filter, (row, field) =>
+        field === 'created_at' ? row.created : row[field as keyof RoutingRecord],
       ),
-    [source, search, tab, filter],
+    [source, search, filter],
   )
   const selected = [...local.rows, ...local.deleted].find((row) => row.id === selectedId)
   const columns = useMemo(() => buildRoutingColumns(t, (row) => setSelectedId(row.id)), [t])
   function reset() {
+    setScope('current')
     setSearch('')
     setFilter(EMPTY_FILTER)
     setSelection({})
@@ -122,34 +122,12 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
     }
   }
   return (
-    <div className="space-y-5">
-      <WorkspaceHeader
+    <div className="space-y-3">
+      <WorkspaceListHeader
         title={t('title')}
         description={t('description')}
-        actions={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => {
-                reset()
-                setNotice('')
-              }}
-            >
-              <RefreshCw className="size-3.5" />
-              {t('refresh')}
-            </Button>
-            <Button variant="outline" disabled={!visible.length} onClick={() => csv(visible)}>
-              <Download className="size-3.5" />
-              {t('export')}
-            </Button>
-            {canCreate && (
-              <Button onClick={() => setEditing('new')}>
-                <Plus className="size-3.5" />
-                {t('add')}
-              </Button>
-            )}
-          </>
-        }
+        exportCsv={{ disabled: !visible.length, onClick: () => csv(visible) }}
+        create={canCreate ? { label: t('add'), onClick: () => setEditing('new') } : undefined}
       />
       {notice && (
         <p role="status" className="text-sm text-muted-foreground">
@@ -158,18 +136,6 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
       )}
       <TableWorkspace
         label={t('title')}
-        tabs={{
-          items: ['all', 'ACTIVE', 'INACTIVE', 'archived'].map((value) => ({
-            value,
-            label: t(value === 'ACTIVE' ? 'active' : value === 'INACTIVE' ? 'inactive' : value),
-          })),
-          value: tab,
-          onChange: (value) => {
-            setTab(value)
-            setSelection({})
-            setSelectedId(null)
-          },
-        }}
         columns={columns}
         data={visible}
         getRowId={(row) => row.id}
@@ -181,10 +147,9 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
         onRowSelectionChange={setSelection}
         onRowClick={(row) => setSelectedId(row.original.id)}
         emptyMessage={t('empty')}
-        paginationLabel={t('pagination')}
         bulkActions={[
           {
-            label: t('exportSelected'),
+            label: table('exportSelectedCsv'),
             icon: Download,
             onSelect: (ids) => csv(visible.filter((row) => ids.includes(row.id))),
           },
@@ -205,14 +170,21 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
           },
           searchLabel: t('search'),
           searchPlaceholder: t('searchPlaceholder'),
-          multiSearchApplyLabel: t('search'),
-          multiSearchDescription: t('searchPlaceholder'),
+          scope: {
+            value: scope,
+            onChange: (value) => {
+              setScope(value)
+              setSelection({})
+              setSelectedId(null)
+            },
+          },
           filter,
           onFilter: (value) => {
             setFilter(value)
             setSelection({})
           },
           fields: [
+            { id: 'created_at', label: table('createdDate'), type: 'date', includeTime: true },
             {
               id: 'status',
               label: t('status'),
@@ -241,7 +213,7 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
               })),
             },
           ],
-          quickFields: ['provider_code', 'channel_code'],
+          quickFields: ['status', 'provider_code', 'channel_code'],
           sort:
             sorting.length === 1 && sorting[0].id === 'updated'
               ? sorting[0].desc
@@ -253,28 +225,6 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
             { value: 'newest', label: t('newest') },
             { value: 'oldest', label: t('oldest') },
           ],
-          sortLabel: t('sort'),
-          savedViews: (
-            <WorkspaceViewControl
-              label={t('savedViews')}
-              state={{ search, filter, tab, sorting, density }}
-              defaultState={{
-                search: '',
-                filter: EMPTY_FILTER,
-                tab: 'all',
-                sorting: [{ id: 'updated', desc: true }],
-                density: 'normal' as const,
-              }}
-              onApply={(view) => {
-                setSearch(view.search)
-                setFilter(view.filter)
-                setTab(view.tab)
-                setSorting(view.sorting)
-                setDensity(view.density)
-                setSelection({})
-              }}
-            />
-          ),
           onReset: reset,
         }}
       />
@@ -288,7 +238,7 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
           description={selected.provider_channel_code}
           footer={
             <div className="flex flex-wrap gap-2">
-              {tab !== 'archived' && canUpdate && (
+              {scope !== 'archived' && canUpdate && (
                 <>
                   <Button variant="outline" onClick={() => setEditing(selected)}>
                     {t('edit')}
@@ -304,7 +254,7 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
                   </Button>
                 </>
               )}
-              {tab !== 'archived' && canDelete && (
+              {scope !== 'archived' && canDelete && (
                 <Button
                   variant="destructive"
                   onClick={() => {
@@ -315,7 +265,7 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
                   {t('archive')}
                 </Button>
               )}
-              {tab === 'archived' && canCreate && (
+              {scope === 'archived' && canCreate && (
                 <Button
                   variant="outline"
                   onClick={() => {

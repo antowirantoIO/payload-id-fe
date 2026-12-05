@@ -1,10 +1,8 @@
 import { expect, it } from 'vitest'
-import { EMPTY_FILTER } from '@/components/shared/data-table/filters'
 import { serializeTransactionsCSV } from './csv'
 import { mockTransactions } from './mock'
 import { transactionQueryOptions } from './query-options'
-import { orderTransactionDetails, transactionSorting, transactionSortLabel } from './sorting'
-import { snapshotTransactionView, type TransactionViewState } from './views'
+import { transactionSorting, transactionSortLabel } from './sorting'
 
 it('exports BOM, fixed field order, CRLF, quoted values and unchanged decimal strings', () => {
   const row = {
@@ -36,46 +34,6 @@ it('maps preset sorting and retains custom multi-sort labels', () => {
       { id: 'created_at', desc: false },
     ]),
   ).toBe('custom')
-})
-
-it('keeps detail navigation numeric, stable and limited to the first sort', () => {
-  const rows = [
-    { ...mockTransactions[0], id: 'a', amount: '10.00', created_at: '2026-01-01' },
-    { ...mockTransactions[0], id: 'b', amount: '2.00', created_at: '2026-01-02' },
-    { ...mockTransactions[0], id: 'c', amount: '2.00', created_at: '2026-01-03' },
-  ]
-  expect(
-    orderTransactionDetails(rows, [
-      { id: 'amount', desc: false },
-      { id: 'created_at', desc: true },
-    ]).map((row) => row.id),
-  ).toEqual(['b', 'c', 'a'])
-  expect(rows.map((row) => row.id)).toEqual(['a', 'b', 'c'])
-  expect(orderTransactionDetails(rows, [])).toBe(rows)
-})
-
-it('snapshots saved views without aliasing mutable table and advanced filter state', () => {
-  const state: TransactionViewState = {
-    filter: structuredClone(EMPTY_FILTER),
-    search: 'DEMO',
-    sort: 'newest',
-    sorting: [{ id: 'created_at', desc: true }],
-    visibility: { external_id: false },
-    pinning: { left: ['select'], right: [] },
-    density: 'normal',
-    tab: 'needsReview',
-  }
-  const saved = snapshotTransactionView(state)
-  state.sorting[0].desc = false
-  state.pinning.left?.push('amount')
-  state.visibility.external_id = true
-  expect(saved.sorting[0].desc).toBe(true)
-  expect(saved.pinning.left).toEqual(['select'])
-  expect(saved.visibility.external_id).toBe(false)
-  expect(saved.filter).toEqual(state.filter)
-  expect(saved.filter).not.toBe(state.filter)
-  expect(saved.search).toBe('DEMO')
-  expect(saved.tab).toBe('needsReview')
 })
 
 it('keeps reload revision in the query key and disables mock retries and staleness', () => {

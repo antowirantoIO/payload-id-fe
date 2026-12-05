@@ -21,6 +21,7 @@ interface FilterBuilderProps {
   onChange: (next: FilterGroup) => void
   fieldsConfig: ReadonlyArray<FieldConfig>
   triggerLabel?: string
+  workspace?: boolean
 }
 
 let conditionIdCounter = 0
@@ -29,7 +30,13 @@ function newConditionId() {
   return `c${conditionIdCounter}`
 }
 
-export function FilterBuilder({ value, onChange, fieldsConfig, triggerLabel }: FilterBuilderProps) {
+export function FilterBuilder({
+  value,
+  onChange,
+  fieldsConfig,
+  triggerLabel,
+  workspace,
+}: FilterBuilderProps) {
   const t = useTranslations('table')
   const count = value.conditions.length
   const hasFilters = count > 0
@@ -72,9 +79,11 @@ export function FilterBuilder({ value, onChange, fieldsConfig, triggerLabel }: F
         render={
           <Button
             variant="outline"
-            size="sm"
+            size={workspace ? 'toolbar' : 'sm'}
+            shape={workspace ? 'pill' : 'standard'}
             className={cn(
-              'h-9 gap-1.5 text-xs font-medium',
+              'gap-1.5 text-xs font-medium',
+              workspace ? 'h-[38px] px-3' : 'h-9',
               hasFilters && 'border-primary/40 bg-primary/5 text-foreground',
             )}
           >

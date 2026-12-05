@@ -1,5 +1,10 @@
 const en = {
   detail: {
+    title: 'Merchant Detail',
+    subtitle: 'Business identity, configuration and activity for this merchant.',
+    breadcrumb: 'Detail',
+    information: 'Merchant Information',
+    informationDescription: 'Identity, location and audit data',
     recordLabel: 'Merchant account',
     businessIdentity: 'Business identity',
     businessAddress: 'Business address',
@@ -27,6 +32,7 @@ const en = {
   backToMerchants: 'Back to merchants',
   backToMerchant: 'Back to merchant',
   editorDescription: 'Enter the business profile, settlement preferences and integration settings.',
+  editorSections: 'Merchant form sections',
   notFound: 'Merchant not found',
   notFoundDescription: 'The requested merchant could not be found.',
   savedViews: 'Saved views',
@@ -155,6 +161,11 @@ const en = {
 
 const id = {
   detail: {
+    title: 'Detail Merchant',
+    subtitle: 'Identitas bisnis, konfigurasi, dan aktivitas merchant ini.',
+    breadcrumb: 'Detail',
+    information: 'Informasi Merchant',
+    informationDescription: 'Identitas, lokasi, dan data audit',
     recordLabel: 'Akun merchant',
     businessIdentity: 'Identitas bisnis',
     businessAddress: 'Alamat bisnis',
@@ -182,6 +193,7 @@ const id = {
   backToMerchants: 'Kembali ke merchant',
   backToMerchant: 'Kembali ke merchant',
   editorDescription: 'Masukkan profil bisnis, preferensi settlement, dan pengaturan integrasi.',
+  editorSections: 'Bagian formulir merchant',
   notFound: 'Merchant tidak ditemukan',
   notFoundDescription: 'Merchant yang diminta tidak ditemukan.',
   savedViews: 'Tampilan tersimpan',

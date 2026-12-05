@@ -28,14 +28,15 @@ export function DataTableColumnHeader<TData, TValue>({
       variant="ghost"
       size="sm"
       className={cn(
-        '-ml-2 h-8 gap-1.5 px-2 text-sm leading-5 font-medium normal-case tracking-normal',
-        sorted ? 'text-foreground' : 'text-muted-foreground',
+        '-ml-2 h-8 gap-1 px-2 text-xs leading-4 font-semibold uppercase tracking-wide',
+        sorted ? 'text-primary' : 'text-muted-foreground',
         className,
       )}
       onClick={() => column.toggleSorting(sorted === 'asc')}
     >
       {title}
       <Icon
+        aria-hidden="true"
         className={cn(
           'size-3 transition-opacity',
           sorted ? 'opacity-100' : 'opacity-50 group-hover/button:opacity-80',

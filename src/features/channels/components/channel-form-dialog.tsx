@@ -54,13 +54,13 @@ export function ChannelFormDialog({
         if (!open) onClose()
       }}
     >
-      <DialogContent className="max-h-[90svh] overflow-y-auto">
+      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t(initial.code ? 'edit' : 'create')}</DialogTitle>
           <DialogDescription>{t(initial.code ? 'editDetails' : 'createDetails')}</DialogDescription>
         </DialogHeader>
         <form
-          className="grid gap-4"
+          className="grid gap-x-6 gap-y-5 sm:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault()
             const result = onSubmit(draft)
@@ -102,7 +102,7 @@ export function ChannelFormDialog({
                   }))
               }}
             >
-              <SelectTrigger id="channel-category">
+              <SelectTrigger id="channel-category" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -126,7 +126,7 @@ export function ChannelFormDialog({
                   }))
               }}
             >
-              <SelectTrigger id="channel-direction">
+              <SelectTrigger id="channel-direction" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -147,7 +147,7 @@ export function ChannelFormDialog({
                   setDraft((current) => ({ ...current, status: value as ChannelDraft['status'] }))
               }}
             >
-              <SelectTrigger id="channel-status">
+              <SelectTrigger id="channel-status" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -160,15 +160,17 @@ export function ChannelFormDialog({
             </Select>
           </div>
           {error && (
-            <p role="alert" className="text-sm text-destructive">
+            <p role="alert" className="text-sm text-destructive sm:col-span-2">
               {t(error)}
             </p>
           )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
+          <DialogFooter className="sm:col-span-2">
+            <Button size="toolbar" type="button" variant="outline" onClick={onClose}>
               {t('cancel')}
             </Button>
-            <Button type="submit">{t('save')}</Button>
+            <Button size="toolbar" type="submit">
+              {t('save')}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

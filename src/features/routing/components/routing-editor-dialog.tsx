@@ -65,7 +65,7 @@ export function RoutingEditorDialog({
           <DialogDescription>{t('editorDescription')}</DialogDescription>
         </DialogHeader>
         <form
-          className="grid gap-4 sm:grid-cols-2"
+          className="grid gap-x-6 gap-y-5 sm:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault()
             if (!canSave) return
@@ -114,10 +114,10 @@ export function RoutingEditorDialog({
             </p>
           )}
           <DialogFooter className="sm:col-span-2">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button size="toolbar" type="button" variant="outline" onClick={onClose}>
               {t('cancel')}
             </Button>
-            <Button disabled={!canSave} type="submit">
+            <Button size="toolbar" disabled={!canSave} type="submit">
               {t('save')}
             </Button>
           </DialogFooter>

@@ -34,7 +34,7 @@ export function ProviderForm({
   })
   return (
     <form
-      className="grid gap-4 p-1"
+      className="grid gap-x-6 gap-y-5 sm:grid-cols-2"
       onSubmit={(event) => {
         event.preventDefault()
         onSave({
@@ -87,16 +87,18 @@ export function ProviderForm({
         </Select>
       </div>
       {errorText && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive sm:col-span-2">
           {errorText}
         </p>
       )}
-      <p className="text-xs text-muted-foreground">{t('safeEdit')}</p>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={onClose}>
+      <p className="text-xs text-muted-foreground sm:col-span-2">{t('safeEdit')}</p>
+      <div className="flex justify-end gap-2 border-t pt-4 sm:col-span-2">
+        <Button size="toolbar" type="button" variant="outline" onClick={onClose}>
           {t('cancel')}
         </Button>
-        <Button type="submit">{t('save')}</Button>
+        <Button size="toolbar" type="submit">
+          {t('save')}
+        </Button>
       </div>
     </form>
   )

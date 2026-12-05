@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server'
 import { buttonVariants } from '@/components/ui/button'
 import { Link } from '@/i18n/navigation'
 import { WorkspaceHeader } from './dashboard/workspace-header'
+import { WorkspacePanel } from './dashboard/workspace-panel'
 
 type IntegrationPendingProps = {
   title: string
@@ -23,9 +24,8 @@ export async function IntegrationPending({
   const copy = await getTranslations('modules')
   return (
     <>
-      <p className="mb-2 text-sm text-muted-foreground">{t(area)}</p>
-      <WorkspaceHeader title={t(title)} />
-      <section className="mt-6 border bg-card p-6">
+      <WorkspaceHeader title={t(title)} description={t(area)} />
+      <WorkspacePanel className="mt-3">
         <h2 className="font-semibold">{copy(internal ? 'internal' : 'pending')}</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {copy(internal ? 'internalDescription' : 'description')}
@@ -39,14 +39,14 @@ export async function IntegrationPending({
             </li>
           ))}
         </ul>
-      </section>
+      </WorkspacePanel>
       {related.length > 0 && (
-        <nav className="mt-6 flex flex-wrap gap-3" aria-label={t(title)}>
+        <nav className="mt-3 flex flex-wrap gap-2" aria-label={t(title)}>
           {related.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className={buttonVariants({ variant: 'outline', className: 'min-h-11' })}
+              className={buttonVariants({ variant: 'outline', size: 'toolbar', shape: 'pill' })}
             >
               {t(link.label)}
             </Link>

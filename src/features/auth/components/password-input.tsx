@@ -33,8 +33,7 @@ export function PasswordInput({ showToggle = true, className, ...props }: Passwo
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        className="absolute top-1/2 right-0 flex size-11 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        tabIndex={-1}
+        className="absolute inset-y-0 right-0 my-auto flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-label={t(visible ? 'hidePassword' : 'showPassword')}
       >
         {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}

@@ -15,6 +15,7 @@ import { featureNavigation } from '@/lib/workspace/features'
 import { useUIStore } from '@/stores/ui-store'
 import { accountInitials } from './account-initials'
 import { workspaceIcon } from './workspace-icons'
+import { WorkspaceSearch } from './workspace-search'
 
 interface SidebarProps {
   email: string
@@ -23,18 +24,20 @@ interface SidebarProps {
 }
 
 function Brand({ collapsed = false }: { collapsed?: boolean }) {
+  const t = useTranslations('dashboardChrome')
   return (
     <Link
       href="/dashboard"
       aria-label="Payloads"
-      className="flex items-center gap-2 font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-ring"
+      className="flex min-w-0 items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-secondary text-base font-bold text-primary">
         P
       </span>
       {!collapsed && (
-        <span className="text-lg">
-          Payloads<span className="text-primary">.</span>
+        <span className="min-w-0 leading-tight">
+          <span className="block truncate text-[15px] font-semibold text-foreground">Payloads</span>
+          <span className="block truncate text-xs text-muted-foreground">{t('portal')}</span>
         </span>
       )}
     </Link>
@@ -58,13 +61,13 @@ function Navigation({
   return (
     <nav
       aria-label={t('featureNavigation')}
-      className="flex-1 space-y-5 overflow-y-auto px-2 py-4 [scrollbar-width:thin]"
+      className="flex-1 space-y-4 overflow-y-auto px-3 pt-3 pb-4 [scrollbar-width:thin]"
     >
       {groups.map((group) => (
         <div key={group.label} className="space-y-0.5">
-          {!collapsed && (
-            <div className="mb-1.5 px-2.5 text-xs leading-4 font-medium text-muted-foreground">
-              {t(group.label)}
+          {!collapsed && group.label !== 'overview' && (
+            <div className="mb-2 flex items-center gap-2.5 px-3 text-[11px] leading-4 font-semibold tracking-[0.08em] text-muted-foreground uppercase after:h-px after:flex-1 after:bg-sidebar-border">
+              <span>{t(group.label)}</span>
             </div>
           )}
           {group.items.map((item) => {
@@ -81,10 +84,10 @@ function Navigation({
                     aria-controls={panelId}
                     onClick={() => setExpanded((previous) => ({ ...previous, [item.href]: !open }))}
                     className={cn(
-                      'flex min-h-11 w-full items-center gap-2.5 rounded-sm px-2.5 text-left text-sm leading-5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                      'flex min-h-11 w-full items-center gap-2.5 rounded-sm px-3 text-left text-sm leading-5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:min-h-[35px]',
                       active
-                        ? 'bg-accent text-accent-foreground'
-                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                        ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm'
+                        : 'text-sidebar-foreground hover:bg-muted hover:text-foreground',
                     )}
                   >
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -102,10 +105,10 @@ function Navigation({
                         onClick={onNavigate}
                         aria-current={pathname === child.href ? 'page' : undefined}
                         className={cn(
-                          'flex min-h-11 items-center rounded-md px-2 text-sm leading-5 focus-visible:outline-2 focus-visible:outline-ring',
+                          'flex min-h-11 items-center rounded-sm px-2 text-sm leading-5 focus-visible:outline-2 focus-visible:outline-ring md:min-h-9',
                           pathname === child.href
-                            ? 'font-medium text-primary'
-                            : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                            ? 'font-semibold text-primary'
+                            : 'text-sidebar-foreground hover:bg-muted hover:text-foreground',
                         )}
                       >
                         {t(child.label)}
@@ -123,11 +126,11 @@ function Navigation({
                 aria-label={collapsed ? t(item.label) : undefined}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-11 items-center gap-2.5 rounded-sm text-sm leading-5 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-                  collapsed ? 'justify-center' : 'px-2.5',
+                  'flex min-h-11 items-center gap-2.5 rounded-sm text-sm leading-5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring md:min-h-[35px]',
+                  collapsed ? 'justify-center' : 'px-3',
                   active
-                    ? 'bg-accent text-accent-foreground'
-                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                    ? 'bg-sidebar-accent text-sidebar-accent-foreground shadow-sm'
+                    : 'text-sidebar-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -188,23 +191,33 @@ export function Sidebar(props: SidebarProps) {
     <TooltipProvider>
       <aside
         className={cn(
-          'sticky top-0 z-20 hidden h-svh shrink-0 flex-col border-r border-border bg-sidebar text-sidebar-foreground transition-[width] md:flex',
-          open ? 'w-64' : 'w-[60px]',
+          'sticky top-0 z-20 hidden h-svh shrink-0 flex-col rounded-r-[28px] border border-sidebar-border bg-sidebar/85 text-sidebar-foreground transition-[width] md:flex',
+          open ? 'w-[260px]' : 'w-[68px]',
         )}
       >
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-3">
-          {open && <Brand />}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggle}
-            aria-label={t(open ? 'collapseSidebar' : 'expandSidebar')}
-          >
-            <ChevronsLeftIcon className={cn('size-4', !open && 'rotate-180')} />
-          </Button>
+        <div
+          className={cn(
+            'mx-3 flex h-[58px] shrink-0 items-center border-b',
+            open ? 'px-2' : 'justify-center',
+          )}
+        >
+          <Brand collapsed={!open} />
+        </div>
+        <div className="px-3 pt-3">
+          <WorkspaceSearch profile={props.profile} collapsed={!open} />
         </div>
         <Navigation profile={props.profile} collapsed={!open} />
-        <Account {...props} collapsed={!open} />
+        <div className="mx-3 shrink-0 border-t px-0 pt-2 pb-3">
+          <Button
+            variant="ghost"
+            onClick={toggle}
+            aria-label={t(open ? 'collapseSidebar' : 'expandSidebar')}
+            className={cn('h-9 w-full text-muted-foreground', open ? 'justify-start px-3' : 'px-0')}
+          >
+            <ChevronsLeftIcon className={cn('size-4', !open && 'rotate-180')} />
+            {open && t('collapseSidebar')}
+          </Button>
+        </div>
       </aside>
     </TooltipProvider>
   )
@@ -221,12 +234,15 @@ export function MobileSidebar({ open, onOpenChange, ...props }: MobileSidebarPro
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="left"
-        className="flex w-72 flex-col gap-0 bg-sidebar p-0"
+        className="flex w-[260px] flex-col gap-0 rounded-r-[28px] bg-sidebar p-0"
         aria-label={t('featureNavigation')}
       >
         <SheetTitle className="sr-only">{t('featureNavigation')}</SheetTitle>
-        <div className="flex h-14 shrink-0 items-center border-b border-border px-4">
+        <div className="mx-3 flex h-[58px] shrink-0 items-center border-b px-2">
           <Brand />
+        </div>
+        <div className="px-3 pt-3">
+          <WorkspaceSearch profile={props.profile} onNavigate={() => onOpenChange(false)} />
         </div>
         <Navigation profile={props.profile} onNavigate={() => onOpenChange(false)} />
         <Account {...props} />

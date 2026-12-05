@@ -17,7 +17,7 @@ const contrast = (left: number[], right: number[]) => {
   return (high + 0.05) / (low + 0.05)
 }
 
-describe('Soft Sky semantic token contrast', () => {
+describe('Portal semantic token contrast', () => {
   for (const theme of [':root', '.dark']) {
     const block = css.split(`${theme} {`)[1].split('}')[0]
     const tokens = Object.fromEntries(
@@ -28,15 +28,27 @@ describe('Soft Sky semantic token contrast', () => {
         ['foreground', 'card'],
         ['foreground', 'background'],
         ['muted-foreground', 'card'],
+        ['muted-foreground', 'surface'],
+        ['muted-foreground', 'background'],
         ['primary-foreground', 'primary'],
+        ['primary', 'background'],
+        ['sidebar-foreground', 'sidebar'],
+        ['sidebar-accent-foreground', 'sidebar-accent'],
+        ['portal-band-foreground', 'portal-band'],
       ]) {
         expect(
           contrast(tokens[text], tokens[surface]),
           `${text} / ${surface}`,
         ).toBeGreaterThanOrEqual(4.5)
       }
-      for (const token of ['ring', 'input'])
-        expect(contrast(tokens[token], tokens.card), token).toBeGreaterThanOrEqual(3)
+      for (const token of ['ring', 'input']) {
+        for (const surface of ['card', 'surface', 'background']) {
+          expect(
+            contrast(tokens[token], tokens[surface]),
+            `${token} / ${surface}`,
+          ).toBeGreaterThanOrEqual(3)
+        }
+      }
     })
     it(`${theme} keeps labeled statuses readable on their tinted surfaces`, () => {
       for (const token of ['success', 'warning', 'destructive', 'info']) {

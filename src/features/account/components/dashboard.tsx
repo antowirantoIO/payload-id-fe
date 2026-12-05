@@ -1,7 +1,7 @@
 'use client'
 import { useQuery } from '@tanstack/react-query'
+import { Building2Icon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { WorkspaceHeader } from '@/components/shared/dashboard/workspace-header'
 import { RecordSection } from '@/components/shared/record-section'
 import { Button } from '@/components/ui/button'
 import { useLogout } from '@/features/auth/client'
@@ -13,9 +13,20 @@ export function AccountDashboard() {
   const { logout, isPending: loggingOut } = useLogout()
   return (
     <>
-      <WorkspaceHeader title={t('overview')} description={t('overviewDescription')} />
+      <header className="portal-hero flex min-h-[122px] items-center gap-3.5 rounded-[20px] px-5 py-5 sm:px-6">
+        <span className="flex size-[52px] shrink-0 items-center justify-center rounded-md border border-white/30 bg-white/15">
+          <Building2Icon className="size-6" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          {profile.data?.name && (
+            <p className="mb-0.5 text-xs text-white/80">{profile.data.name}</p>
+          )}
+          <h1 className="text-[23px] leading-7 font-semibold tracking-normal">{t('overview')}</h1>
+          <p className="mt-1 text-xs text-white/80">{t('overviewDescription')}</p>
+        </div>
+      </header>
       {profile.data && <OperationalOverview profile={profile.data} />}
-      <RecordSection title={t('profile')} className="mt-8">
+      <RecordSection title={t('profile')} className="mt-5 rounded-[20px] border bg-card p-5">
         {profile.isPending ? (
           <p role="status" className="mt-4">
             {t('loading')}

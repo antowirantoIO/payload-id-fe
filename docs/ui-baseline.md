@@ -1,44 +1,33 @@
-# Soft Sky UI baseline
+# Payloads portal UI baseline
 
-## Character
+The SingleFile captures in `reference/` are the design source for the entire frontend. Use the same foundation for Platform, Reseller and Merchant. The captures are visual fixtures, not app templates: do not ship their HTML, merchant or transaction records, external links, logos, or embedded scripts.
 
-Approachable and calm, not a formal banking terminal. Cloud backgrounds, denim actions, softer corners and generous information rhythm make the workspace friendly without adding neon colors, decorative gradients, emojis or fake features.
+## Shared foundation
 
-## Foundations
+| Element         | Reference target at 1440px                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------- |
+| Canvas          | Fixed vertical gradient from pale blue to pale lime                                                     |
+| Sidebar         | 260px, translucent white, 28px outer corners; 35px desktop navigation rows                              |
+| Toolbar         | White 65px surface inset about 23px from the workspace edges and 12px from the top; 16px corners        |
+| Main            | 23px horizontal gutters; 16px gap below toolbar                                                         |
+| Typography      | Inter, 13px general UI, 12px metadata/table copy, 19px page title                                       |
+| Controls        | Blue `#064CAD` primary; 38px desktop fields with 8px corners; pill list actions and filters where shown |
+| Tables          | Blue 36px context band, white data grid and pagination, 20px frame; minimum row heights: 36 / 46 / 56px |
+| Record surfaces | White panels, fine separators, 12–20px corners; blue context band on compact summary                    |
 
-Use semantic tokens from `src/app/globals.css`, not feature-local hex values:
+Use semantic tokens from `src/app/globals.css`. Keep table text, keyboard focus, interactive boundaries and labeled status colors readable. Dark mode uses the same geometry with independent colors; the source files only capture light mode. Mobile drawer and table overflow preserve the shared pattern without forcing desktop widths.
 
-| Role         | Light value | Purpose                                  |
-| ------------ | ----------- | ---------------------------------------- |
-| Background   | `#F5F7FA`   | Cloud workspace canvas                   |
-| Card/popover | `#FFFFFF`   | Record, table, form and overlay surfaces |
-| Foreground   | `#283341`   | Soft charcoal text                       |
-| Primary      | `#355D91`   | Denim actions, references and focus      |
-| Accent       | `#E7EFFB`   | Pale-sky active/selected surfaces        |
+## Applying the reference
 
-Dark mode has independently chosen cloud/slate surfaces and a lighter denim foreground. Brand blue is not success: successful outcomes remain green, pending amber, and failures red. Keep icon + label for statuses.
-
-Use `input` for interactive boundaries and `border` for quieter decorative separators. Do not weaken input or focus contrast to achieve softness. Small text must retain at least 4.5:1 contrast; required control boundaries and focus indicators at least 3:1.
-
-## Shape and rhythm
-
-Keep Geist/Geist Mono, 24px H1, 14px body/table labels and 12px metadata. Keep monetary values right-aligned/tabular and identifiers selectively monospace. Preserve locale formatting and UTC labels.
-
-Radius mapping is explicit: `sm` 10px controls, `md` 12px intermediate elements, `lg` 16px panels. Outer panels can be rounded; table cells and internal grid geometry remain square. Do not use oversized pill shapes everywhere. Keep line tabs underlined and segmented tabs softly selected.
-
-Use 16/24/32px gutters and relaxed section spacing. A subtle shadow is appropriate for the login surface and overlays, not every field/row/card. Important mobile actions retain 44px touch targets. Motion remains restrained and respects reduced-motion preferences.
-
-## Compositions
-
-- `WorkspaceHeader` is the standard heading/actions composition; `DashboardPageHeader` delegates to it.
-- `RecordSection` provides heading/description/dividers inside one enclosing record sheet, without creating another Card. Use its quieter separators and medium-weight headings instead of nested card stacks.
-- `Card` establishes a distinct surface, not every group of fields.
-- `TableWorkspace` remains controlled: domains own data, filters, mutations and permissions. Sticky/pinned surfaces must stay opaque in both themes.
-- `SemanticStatus` presents domain-owned status mappings. Never infer eligibility or business transitions from color.
-- Preserve Base UI `render`, keyboard/focus/portal semantics, loading/error/disabled states, and en/id labels.
+- **Overview:** blue gradient hero, separate metric cards, and white content sections. Only show metrics backed by the current workspace API.
+- **Menu lists:** `/payments/transactions` is the canonical implementation of the Transaction Records capture. Use `WorkspaceListHeader` and `TableWorkspace` for the title and actions, inline search, filters, sort, View, blue results band, and numbered pagination. Transactions, Payouts, Merchants, Providers, Channels, and Routing share this contract. Use the Status filter instead of status tabs and `Record scope` for archive browsing. Do not add multi-search dialogs or saved views. Keep Payloads columns, permissions and actions. Demo data should never say “Production · Live data”.
+- **Date filters:** Use `WorkspaceDatePicker` for quick and advanced filters. The Bayarind `2：04：03 AM` capture defines the anchored popover: presets to the left of the Monday-first calendar, month and year navigation, and UTC time inputs and Apply below. On narrow screens, place presets above the calendar.
+- **Transaction Detail (01:18:31):** standalone detail page, with field cards on the left and a blue-banded summary on the right. Use the actual DTO fields and keep the reference link shareable within the authenticated workspace.
+- **Business Data (01:30 captures):** left identity panel and right information sheet. Merchant create/edit uses the same composition with section navigation, numbered groups, and a responsive two-column field grid. Partner forms use the shared control dimensions and grid spacing. Only show authorized profile fields; unsupported document and banking controls are not rendered.
+- **QRIS Merchant Detail (01:10:54):** Merchant Detail and Transaction Detail share `RecordLayout`, `RecordCard`, and `RecordSummary` for stacked information cards and a right-hand summary. Merchant lifecycle controls and activity remain available without tabs; the snapshot does not create a QRIS product route or capability in Payloads.
+- **Density:** all `DataTable` appearances use Compact (36px), Normal (46px), and Comfortable (56px) minimum row heights. Rows may expand for longer content or larger controls.
+- **Other pages:** inherit the same shell, typography, controls and surface tokens. Use `WorkspaceHeader` and `WorkspacePanel` for informational and pending landings; keep redirects and do not present unsupported features as empty ledgers. Do not bypass permissions to make a screenshot match. Preserve en/id labels and mobile/keyboard behavior.
 
 ## Verification
 
-`src/lib/ledger-theme.test.ts` retains its filename but validates the current Soft Sky token pairs. The browser baseline resolves `--card` independently and checks the actual pinned cell against that surface and opacity, rather than hardcoding an obsolete theme color.
-
-Inspect screenshots of login, overview, tables, records and forms in light/dark, English/Indonesian and mobile/tablet/desktop. Check long references, focused controls, error states and horizontal overflow; color tests alone do not verify usable layout.
+Render the reference offline, with scripts disabled. Compare screenshots at the same viewport size. At 1440px, start with sidebar and toolbar dimensions, gutter offsets, headline typography, card radii and table geometry. Then inspect 768px and 390px for layout overflow. Record deviations explicitly: role-specific navigation and data, unsupported screens, responsive behavior, and accessibility adjustments. A matching foundation is not a claim of full pixel equality for screens with different data or behavior.

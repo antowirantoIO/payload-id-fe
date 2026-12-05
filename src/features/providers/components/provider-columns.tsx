@@ -35,7 +35,7 @@ export function buildProviderColumns(
           <button
             type="button"
             onClick={() => inspect(row.original)}
-            className="min-h-9 font-mono text-sm text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              className="min-h-7 font-mono text-xs text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             {row.original.code}
           </button>

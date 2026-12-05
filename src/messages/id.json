@@ -99,6 +99,11 @@
     "subjectOptional": "Opsional — judul singkat"
   },
   "dashboardChrome": {
+    "portal": "Dasbor",
+    "quickSearch": "Pencarian cepat",
+    "noPages": "Tidak ada halaman yang cocok.",
+    "home": "Beranda",
+    "breadcrumb": "Jejak navigasi",
     "overview": "Ringkasan",
     "dashboard": "Dashboard",
     "reports": "Laporan",

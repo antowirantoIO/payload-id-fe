@@ -1,18 +1,23 @@
 'use client'
 
 import type { ComponentProps, ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { DataTable } from './index'
 import { WorkspaceError } from './workspace-error'
 import { WorkspaceFrame } from './workspace-frame'
-import { WorkspaceTabs } from './workspace-tabs'
 import { WorkspaceToolbar } from './workspace-toolbar'
 
 export type TableWorkspaceProps<TData, TValue = unknown> = Omit<
   ComponentProps<typeof DataTable<TData, TValue>>,
-  'toolbar' | 'errorContent' | 'stickyHeader' | 'enableColumnPinning' | 'enableColumnResize'
+  | 'toolbar'
+  | 'errorContent'
+  | 'stickyHeader'
+  | 'enableColumnPinning'
+  | 'enableColumnResize'
+  | 'appearance'
+  | 'paginationLabel'
 > & {
   label: string
-  tabs?: Omit<ComponentProps<typeof WorkspaceTabs>, 'label'>
   toolbar: Omit<
     ComponentProps<typeof WorkspaceToolbar<TData>>,
     'table' | 'density' | 'onDensityChange'
@@ -21,8 +26,6 @@ export type TableWorkspaceProps<TData, TValue = unknown> = Omit<
   error?: Omit<ComponentProps<typeof WorkspaceError>, 'pending'>
   loadingLabel?: string
   notice?: ReactNode
-  sortLabel?: string
-  paginationLabel?: string
   selectionLabel?: string
   bulkBarVariant?: 'default' | 'soft'
 }
@@ -30,22 +33,21 @@ export type TableWorkspaceProps<TData, TValue = unknown> = Omit<
 /** Controlled composition: domain pages retain data fetching, authorization and mutation rules. */
 export function TableWorkspace<TData, TValue = unknown>({
   label,
-  tabs,
   toolbar,
   error,
   loadingLabel,
   notice,
-  sortLabel,
-  paginationLabel,
   selectionLabel,
   bulkBarVariant,
   onDensityChange,
   density = 'normal',
+  summaryBand,
+  footerSummary,
   ...tableProps
 }: TableWorkspaceProps<TData, TValue>) {
+  const t = useTranslations('table')
   return (
     <>
-      {tabs && <WorkspaceTabs label={label} {...tabs} />}
       {notice && (
         <div role="status" aria-live="polite" className="mb-4 text-sm text-muted-foreground">
           {notice}
@@ -53,17 +55,30 @@ export function TableWorkspace<TData, TValue = unknown>({
       )}
       <WorkspaceFrame label={label}>
         {tableProps.isLoading && loadingLabel && (
-          <p role="status" className="px-2 py-3 text-sm text-muted-foreground">
+          <p role="status" className="border-b px-3 py-2 text-xs text-muted-foreground sm:px-4">
             {loadingLabel}
           </p>
         )}
         <DataTable
           {...tableProps}
+          appearance="workspace"
           density={density}
+          summaryBand={summaryBand ?? t('recordsCount', { count: tableProps.data.length })}
+          footerSummary={
+            footerSummary ??
+            ((table) => {
+              const { pageIndex, pageSize } = table.getState().pagination
+              const total = table.getPrePaginationRowModel().rows.length
+              return t('recordsRange', {
+                start: total ? pageIndex * pageSize + 1 : 0,
+                end: Math.min(total, (pageIndex + 1) * pageSize),
+                total,
+              })
+            })
+          }
           stickyHeader
           enableColumnPinning
           enableColumnResize
-          paginationLabel={paginationLabel}
           selectionLabel={selectionLabel}
           bulkBarVariant={bulkBarVariant}
           errorContent={
@@ -75,7 +90,6 @@ export function TableWorkspace<TData, TValue = unknown>({
               table={table}
               density={density}
               onDensityChange={onDensityChange}
-              sortLabel={sortLabel}
             />
           )}
         />

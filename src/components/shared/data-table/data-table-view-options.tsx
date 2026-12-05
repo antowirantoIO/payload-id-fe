@@ -37,6 +37,7 @@ interface DataTableViewOptionsProps<TData> {
   onDensityChange?: (density: Density) => void
   /** Show column pinning submenu (column → pin left/right/none). Butuh `enableColumnPinning` di DataTable. */
   enableColumnPinning?: boolean
+  workspace?: boolean
 }
 
 /**
@@ -48,6 +49,7 @@ export function DataTableViewOptions<TData>({
   density,
   onDensityChange,
   enableColumnPinning,
+  workspace,
 }: DataTableViewOptionsProps<TData>) {
   const t = useTranslations('table')
   const columns = table.getAllLeafColumns().filter((col) => col.getCanHide())
@@ -58,7 +60,15 @@ export function DataTableViewOptions<TData>({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="outline" size="sm" className="h-9 gap-1.5 text-sm">
+          <Button
+            variant="outline"
+            size={workspace ? 'toolbar' : 'sm'}
+            shape={workspace ? 'pill' : 'standard'}
+            className={cn(
+              'gap-1.5 text-sm',
+              workspace ? 'h-[38px] shrink-0 px-2.5 sm:px-3' : 'h-9',
+            )}
+          >
             <SlidersHorizontalIcon className="size-3.5" />
             {t('view')}
           </Button>

@@ -52,7 +52,7 @@ export const buildMerchantColumns = (
           key === 'code' ? (
             <Link
               href={`/merchants/${row.original.id}`}
-              className="inline-flex min-h-9 items-center whitespace-nowrap text-left font-mono text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+              className="inline-flex min-h-7 items-center whitespace-nowrap text-left font-mono text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
             >
               {row.original.code}
             </Link>

@@ -17,12 +17,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { cn } from '@/lib/utils'
+import { paginationItems } from './lib/pagination-items'
 
 interface DataTablePaginationProps<TData> {
   table: Table<TData>
   pageSizeOptions?: number[]
   summary?: ReactNode
   navigationLabel?: string
+  appearance?: 'standalone' | 'workspace'
 }
 
 export function DataTablePagination<TData>({
@@ -30,6 +33,7 @@ export function DataTablePagination<TData>({
   pageSizeOptions = [10, 20, 50, 100],
   summary,
   navigationLabel,
+  appearance = 'standalone',
 }: DataTablePaginationProps<TData>) {
   const pageIndex = table.getState().pagination.pageIndex
   const pageSize = table.getState().pagination.pageSize
@@ -39,7 +43,10 @@ export function DataTablePagination<TData>({
   return (
     <div
       data-slot="table-pagination"
-      className="flex flex-col gap-4 border-t border-border/70 px-1 pt-4 pb-1 xl:flex-row xl:items-center xl:justify-between"
+      className={cn(
+        'flex flex-col gap-3 border-t xl:flex-row xl:items-center xl:justify-between',
+        appearance === 'workspace' ? 'bg-card px-4 py-4 sm:px-6' : 'px-1 pt-4 pb-1',
+      )}
     >
       {summary && (
         <div
@@ -81,52 +88,82 @@ export function DataTablePagination<TData>({
           aria-label={navigationLabel ?? t('navigation')}
           className="flex items-center justify-between gap-3 sm:justify-start"
         >
-          <span className="text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+          <span className="sr-only">
             {t('page')}{' '}
             <span className="font-medium text-foreground">{pageCount ? pageIndex + 1 : 0}</span>{' '}
             {t('of')} <span className="font-medium text-foreground">{Math.max(0, pageCount)}</span>
           </span>
-          <div className="inline-flex items-center gap-0.5 rounded-lg border border-border/60 bg-muted/40 p-0.5">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => table.setPageIndex(0)}
-              disabled={!table.getCanPreviousPage()}
-              aria-label={t('firstPage')}
-              className="size-8 rounded-md"
-            >
-              <ChevronsLeftIcon />
-            </Button>
+          <div className="flex flex-wrap items-center gap-1 tabular-nums">
+            {appearance === 'standalone' && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => table.setPageIndex(0)}
+                disabled={!table.getCanPreviousPage()}
+                aria-label={t('firstPage')}
+                className="size-8 rounded-md"
+              >
+                <ChevronsLeftIcon />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={() => table.previousPage()}
               disabled={!table.getCanPreviousPage()}
               aria-label={t('previousPage')}
-              className="size-8 rounded-md"
+              className="size-8 bg-muted"
             >
               <ChevronLeftIcon />
             </Button>
+            {paginationItems(pageIndex, pageCount).map((item) =>
+              typeof item === 'number' ? (
+                <Button
+                  key={item}
+                  variant={item === pageIndex ? 'default' : 'secondary'}
+                  size="icon-sm"
+                  className={cn(
+                    'h-8 min-w-8 px-1.5',
+                    item !== pageIndex && 'bg-muted text-foreground',
+                  )}
+                  aria-label={t('goToPage', { page: item + 1 })}
+                  aria-current={item === pageIndex ? 'page' : undefined}
+                  onClick={() => table.setPageIndex(item)}
+                >
+                  {item + 1}
+                </Button>
+              ) : (
+                <span
+                  key={item}
+                  aria-hidden="true"
+                  className="grid size-8 place-items-center text-muted-foreground"
+                >
+                  …
+                </span>
+              ),
+            )}
             <Button
               variant="ghost"
               size="icon-sm"
               onClick={() => table.nextPage()}
               disabled={!table.getCanNextPage()}
               aria-label={t('nextPage')}
-              className="size-8 rounded-md"
+              className="size-8 bg-muted"
             >
               <ChevronRightIcon />
             </Button>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => table.setPageIndex(pageCount - 1)}
-              disabled={!table.getCanNextPage()}
-              aria-label={t('lastPage')}
-              className="size-8 rounded-md"
-            >
-              <ChevronsRightIcon />
-            </Button>
+            {appearance === 'standalone' && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => table.setPageIndex(pageCount - 1)}
+                disabled={!table.getCanNextPage()}
+                aria-label={t('lastPage')}
+                className="size-8 rounded-md"
+              >
+                <ChevronsRightIcon />
+              </Button>
+            )}
           </div>
         </nav>
       </div>

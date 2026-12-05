@@ -35,11 +35,15 @@ describe('explicit product routes', () => {
     for (const feature of features) {
       const source = pages.get(`/${feature.slug}`)
       expect(source, feature.slug).toBeDefined()
-      expect(source).toContain(
-        feature.slug === 'merchants'
-          ? "requireCapability(locale, 'iam/merchants')"
-          : `resolveFeatureLanding((await params).locale, '${feature.slug}')`,
-      )
+      if (feature.slug === 'merchants') {
+        expect(source).toContain("requireCapability(locale, 'iam/merchants')")
+      } else {
+        expect(source).toMatch(
+          new RegExp(
+            `resolveFeatureLanding\\((?:locale|\\(await params\\)\\.locale), '${feature.slug}'\\)`,
+          ),
+        )
+      }
     }
   })
 

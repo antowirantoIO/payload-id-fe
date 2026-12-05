@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 
 import { useId } from 'react'
+import { WorkspaceDatePicker } from '@/components/shared/date-picker/workspace-date-picker'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import type { FieldConfig, FilterOperator, FilterValue } from './lib/types'
@@ -25,14 +26,31 @@ export function FilterValueInput({ field, operator, value, onChange }: FilterVal
 
   if (!operatorNeedsValue(operator)) return null
 
+  if (field.type === 'date' && operator !== 'last_n_days') {
+    const range = operatorNeedsRangeValue(operator)
+    const current = Array.isArray(value) ? value : [value]
+    return (
+      <WorkspaceDatePicker
+        label={field.label}
+        mode={range ? 'range' : 'single'}
+        time={field.includeTime ? 'optional' : 'none'}
+        value={
+          current[0] ? [String(current[0]), current[1] ? String(current[1]) : undefined] : undefined
+        }
+        onChange={(next) =>
+          onChange(range ? (next?.[1] ? [next[0], next[1]] : []) : (next?.[0] ?? ''))
+        }
+      />
+    )
+  }
+
   // Range — `between`
   if (operatorNeedsRangeValue(operator)) {
     const v = Array.isArray(value) ? (value as [string, string]) : ['', '']
-    const isDate = field.type === 'date'
     return (
       <div className="flex flex-wrap items-center gap-2">
         <Input
-          type={isDate ? (field.includeTime ? 'datetime-local' : 'date') : 'number'}
+          type="number"
           aria-label={t('rangeStart', {
             field: field.label,
             timezone: field.includeTime ? ' (UTC)' : '',
@@ -44,7 +62,7 @@ export function FilterValueInput({ field, operator, value, onChange }: FilterVal
         />
         <span className="text-muted-foreground text-xs">—</span>
         <Input
-          type={isDate ? (field.includeTime ? 'datetime-local' : 'date') : 'number'}
+          type="number"
           aria-label={t('rangeEnd', {
             field: field.label,
             timezone: field.includeTime ? ' (UTC)' : '',
@@ -128,19 +146,6 @@ export function FilterValueInput({ field, operator, value, onChange }: FilterVal
         />
         <span className="text-muted-foreground text-xs">{t('days')}</span>
       </div>
-    )
-  }
-
-  // Date single
-  if (field.type === 'date') {
-    return (
-      <Input
-        type={field.includeTime ? 'datetime-local' : 'date'}
-        aria-label={`${field.label}${field.includeTime ? ' (UTC)' : ''}`}
-        value={String(value ?? '')}
-        onChange={(e) => onChange(e.target.value)}
-        className={field.includeTime ? 'h-9 w-52 text-xs' : 'h-9 w-36 text-xs'}
-      />
     )
   }
 

@@ -47,6 +47,6 @@ These are maximum product boundaries, not permission grants. A feature appears o
 
 ## Visual rationale
 
-The supplied reference's emerald tokens, Geist typography and neutral sidebar remain the visual direction (ENERGY 1 / RHYTHM 1 / MOTION 1). Flat links reduce clicks and make feature ownership explicit. Section spacing separates daily operations, business management, finance and configuration. Domain icons distinguish work areas; there are no decorative statistics or generated assets. Active state follows the feature, including legacy module routes. Collapsed links retain accessible names, and mobile navigation closes after selecting a destination.
+The [portal UI baseline](ui-baseline.md) defines the visual treatment: translucent sidebar, blue active rows, quick navigation search and a floating topbar. Flat links reduce clicks and make feature ownership explicit. Section spacing separates daily operations, business management, finance and configuration. Active state follows the feature, including legacy module routes. Collapsed links retain accessible names, and mobile navigation closes after selecting a destination.
 
 - Subfeature links use the same product hierarchy as their parent, such as `/payments/transactions`. Unfinished integrations remain explicitly labeled; the active parent stays highlighted on child routes.

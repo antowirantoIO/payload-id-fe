@@ -4,8 +4,7 @@ function utcTime(value: string) {
   return Date.parse(value && !/(Z|[+-]\d\d:\d\d)$/.test(value) ? `${value}Z` : value)
 }
 
-function matches<TData>(row: TData, condition: FilterCondition) {
-  const raw = row[condition.field as keyof TData]
+function matches(raw: unknown, condition: FilterCondition) {
   const value = raw == null ? '' : String(raw)
   const input = String(condition.value ?? '')
   const lower = value.toLowerCase()
@@ -50,8 +49,11 @@ function matches<TData>(row: TData, condition: FilterCondition) {
     case 'between': {
       if (!Array.isArray(condition.value)) return false
       const [start, end] = condition.value
+      if (start == null || end == null || start === '' || end === '') return false
+      const endDate = String(end)
       return condition.field.endsWith('_at')
-        ? utcTime(value) >= utcTime(String(start)) && utcTime(value) <= utcTime(String(end))
+        ? utcTime(value) >= utcTime(String(start)) &&
+            utcTime(value) <= utcTime(endDate.length === 10 ? `${endDate}T23:59:59.999` : endDate)
         : Number(value) >= Number(start) && Number(value) <= Number(end)
     }
     case 'last_n_days':
@@ -64,16 +66,20 @@ function matches<TData>(row: TData, condition: FilterCondition) {
   }
 }
 
-export function applyTableFilter<TData>(rows: TData[], group: FilterGroup) {
+export function applyTableFilter<TData>(
+  rows: TData[],
+  group: FilterGroup,
+  readField: (row: TData, field: string) => unknown = (row, field) => row[field as keyof TData],
+) {
   if (!group.conditions.length) return rows
   const quick = group.conditions.filter((condition) => condition.id.startsWith('quick-'))
   const advanced = group.conditions.filter((condition) => !condition.id.startsWith('quick-'))
   return rows.filter(
     (row) =>
-      quick.every((condition) => matches(row, condition)) &&
+      quick.every((condition) => matches(readField(row, condition.field), condition)) &&
       (!advanced.length ||
         (group.combinator === 'and'
-          ? advanced.every((condition) => matches(row, condition))
-          : advanced.some((condition) => matches(row, condition)))),
+          ? advanced.every((condition) => matches(readField(row, condition.field), condition))
+          : advanced.some((condition) => matches(readField(row, condition.field), condition)))),
   )
 }

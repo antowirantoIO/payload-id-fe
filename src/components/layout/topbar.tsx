@@ -22,7 +22,7 @@ function MobileNavigation(props: TopbarProps) {
       <Button
         variant="ghost"
         size="icon"
-        className="md:hidden"
+        className="size-11 md:hidden"
         onClick={() => setOpen(true)}
         aria-label={t('openMenu')}
       >
@@ -40,24 +40,23 @@ export function Topbar({ email, name, profile }: TopbarProps) {
   const title = workspacePageTitle(pathname)
   const workspace = profile ? workspaceFor(profile) : undefined
   return (
-    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-4 border-b border-border bg-card px-4 md:px-6 lg:px-8">
-      <div className="flex items-center gap-3">
-        <MobileNavigation key={pathname} email={email} name={name} profile={profile} />
-        <div className="font-semibold text-base tracking-[-0.03em]">
-          {workspace && (
-            <span className="mr-3 hidden text-xs font-normal text-muted-foreground lg:inline">
-              {workspaceLabels(`workspace_${workspace}`)} /
-            </span>
-          )}
-          {title ? t(title) : ''}
+    <header className="sticky top-0 z-30 px-4 pt-3 lg:px-[23px]">
+      <div className="flex h-[65px] items-center justify-between gap-2 rounded-lg bg-card px-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2 md:gap-3">
+          <MobileNavigation key={pathname} email={email} name={name} profile={profile} />
+          <div className="truncate text-sm font-semibold md:hidden">{title ? t(title) : ''}</div>
         </div>
-      </div>
-      <div className="flex items-center gap-1.5">
-        <LocaleSwitcher />
-        <div className="mx-0.5 hidden sm:block">
-          <ThemeToggle />
+        <div className="flex shrink-0 items-center gap-1.5">
+          <LocaleSwitcher />
+          <div className="mx-0.5 hidden sm:block">
+            <ThemeToggle />
+          </div>
+          <UserMenu
+            email={email}
+            name={name}
+            workspaceLabel={workspace ? workspaceLabels(`workspace_${workspace}`) : undefined}
+          />
         </div>
-        <UserMenu email={email} name={name} />
       </div>
     </header>
   )

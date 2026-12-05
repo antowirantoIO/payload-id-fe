@@ -16,16 +16,12 @@ test('mock transactions support filters, detail, export, errors and responsive l
   ).toBeVisible()
   await expect(page.getByText('Showing 1–10 of 36 transactions', { exact: true })).toBeVisible()
   await expect(page.locator('thead th')).toHaveCount(13)
-  expect(
-    await page
-      .getByRole('heading', { name: 'Payment transactions', exact: true })
-      .evaluate((element) => getComputedStyle(element).fontSize),
-  ).toBe('24px')
+  await expect(page.getByText('Demo data', { exact: true })).toBeVisible()
   expect(
     await page
       .getByRole('button', { name: 'Merchant', exact: true })
       .evaluate((element) => getComputedStyle(element).fontSize),
-  ).toBe('14px')
+  ).toBe('12px')
   const firstRow = page.locator('tbody tr').first()
   await expect(firstRow.locator('td').nth(1)).not.toContainText('DEMO-ORDER')
   await expect(
@@ -35,23 +31,27 @@ test('mock transactions support filters, detail, export, errors and responsive l
     page.getByRole('status').filter({ hasText: 'Showing 1–10 of 36 transactions' }),
   ).toBeVisible()
   await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeEnabled()
-  await page.getByRole('button', { name: 'Next page', exact: true }).click()
+  await page.getByRole('button', { name: 'Go to page 2', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Go to page 2', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
   await expect(page.getByText('Showing 11–20 of 36 transactions', { exact: true })).toBeVisible()
   await page.getByRole('combobox', { name: 'Rows per page', exact: true }).click()
   await page.getByRole('option', { name: '20', exact: true }).click()
   await expect(page.getByText('Showing 1–20 of 36 transactions', { exact: true })).toBeVisible()
-  await expect(
-    page.getByRole('navigation', { name: 'Transaction pagination', exact: true }),
-  ).toContainText('Page 1 of 2')
+  await expect(page.getByRole('navigation', { name: 'Pagination', exact: true })).toContainText(
+    'Page 1 of 2',
+  )
   await page.getByRole('combobox', { name: 'Rows per page', exact: true }).click()
   await page.getByRole('option', { name: '10', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Previous page', exact: true })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Reset filters', exact: true })).not.toBeVisible()
   await page.getByRole('button', { name: 'Merchant', exact: true }).click()
-  await expect(
-    page.getByRole('combobox', { name: 'Sort transactions', exact: true }),
-  ).toContainText('Custom sort')
-  await page.getByRole('combobox', { name: 'Sort transactions', exact: true }).click()
+  await expect(page.getByRole('combobox', { name: 'Sort by', exact: true })).toContainText(
+    'Custom sort',
+  )
+  await page.getByRole('combobox', { name: 'Sort by', exact: true }).click()
   await page.getByRole('option', { name: 'Newest first', exact: true }).click()
   const tableScroller = page.locator('[data-slot="table-container"]')
   const referenceHeader = page.locator('thead th').nth(1)
@@ -73,42 +73,25 @@ test('mock transactions support filters, detail, export, errors and responsive l
   await tableScroller.evaluate((element) => {
     element.scrollLeft = 0
   })
-  await page.getByRole('tab', { name: 'Needs review', exact: true }).click()
-  await expect(page.getByRole('tab', { name: 'Needs review', exact: true })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  )
-  await expect(page.getByText('Showing 1–10 of 36 transactions', { exact: true })).not.toBeVisible()
-  await page.getByRole('tab', { name: 'All transactions', exact: true }).click()
-  await page.getByRole('button', { name: 'Multi-search', exact: true }).click()
-  await page
-    .getByLabel('References or customers', { exact: true })
-    .fill('DEMO-ORDER-00001\nDEMO-ORDER-00002\nDEMO-ORDER-00001')
-  await expect(page.getByText('2 unique values', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
-  await expect(page.getByText('Showing 1–10 of 36 transactions', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Multi-search', exact: true }).click()
-  await page
-    .getByLabel('References or customers', { exact: true })
-    .fill('DEMO-ORDER-00001;DEMO-ORDER-00002')
-  await page.getByRole('button', { name: 'Search transactions', exact: true }).click()
-  await expect(page.getByText('Showing 1–2 of 2 transactions', { exact: true })).toBeVisible()
-  await page.locator('tbody button').first().click()
-  await page.getByRole('button', { name: 'Next transaction', exact: true }).click()
-  await expect(
-    page.getByRole('button', { name: 'Previous transaction', exact: true }),
-  ).toBeEnabled()
+  await expect(page.getByRole('tablist')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Multi-search', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Saved views', exact: true })).toHaveCount(0)
+  const createdDate = page.getByRole('button', { name: 'Created date: All dates', exact: true })
+  await createdDate.click()
+  await page.getByRole('button', { name: 'Last 30 days', exact: true }).click()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Reset filters', exact: true }).click()
-  await page.getByRole('button', { name: 'Period: All dates', exact: true }).click()
-  await page.getByLabel('Start date & time (UTC)', { exact: true }).fill('2026-11-14T10:44')
-  await page.getByLabel('End date & time (UTC)', { exact: true }).fill('2026-11-14T10:46')
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await expect(page.getByText('Showing 1–10 of 36 transactions', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Period: All dates', exact: true }).click()
-  await page.getByLabel('Start date & time (UTC)', { exact: true }).fill('2026-11-14T10:44')
-  await page.getByLabel('End date & time (UTC)', { exact: true }).fill('2026-11-14T10:46')
-  await page.getByRole('button', { name: 'Apply filters', exact: true }).click()
+  await createdDate.click()
+  await page.getByRole('button', { name: 'Year', exact: true }).click()
+  await page.getByRole('button', { name: '2026', exact: true }).click()
+  await page.getByRole('button', { name: 'Month', exact: true }).click()
+  await page.getByRole('button', { name: 'November', exact: true }).click()
+  const calendar = page.getByRole('grid')
+  await calendar.getByRole('button', { name: /November 14th, 2026/ }).click()
+  await page.getByRole('switch', { name: 'Set time (UTC)', exact: true }).click()
+  await page.getByLabel('Start time (UTC)', { exact: true }).fill('10:44')
+  await page.getByLabel('End time (UTC)', { exact: true }).fill('10:45')
+  await page.getByRole('button', { name: 'Apply', exact: true }).click()
   await expect(page.getByText('Showing 1–2 of 2 transactions', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Reset filters', exact: true }).click()
   await page
@@ -118,11 +101,18 @@ test('mock transactions support filters, detail, export, errors and responsive l
   await page.getByRole('button', { name: 'Clear search', exact: true }).click()
   await page.getByLabel('Search transactions', { exact: true }).fill('DEMO-ORDER-00001')
   await expect(page.getByText('Showing 1–1 of 1 transactions', { exact: true })).toBeVisible()
-  await page.locator('tbody button').first().click()
-  await expect(page.getByRole('heading', { name: 'Transaction details' })).toBeVisible()
+  await page.locator('tbody a').first().click()
+  await expect(page).toHaveURL(/\/payments\/transactions\/[^/]+$/)
+  await expect(page.getByRole('heading', { name: 'Transaction Detail', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Summary', exact: true })).toBeVisible()
   await expect(page.getByText('customer1@example.com', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Preview JSON', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('DEMO-ORDER-00001')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('heading', { name: 'Transaction details' })).not.toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Transaction Detail', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to Transactions', exact: true }).click()
+  await expect(page).toHaveURL(/\/payments\/transactions$/)
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export CSV', exact: true }).click()
   expect((await download).suggestedFilename()).toBe('payment-transactions.csv')
@@ -155,24 +145,35 @@ test('mock transactions support filters, detail, export, errors and responsive l
   await expect(page.getByRole('button', { name: 'Add condition', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Add condition', exact: true }).click()
   await page.getByRole('combobox', { name: 'Filter field', exact: true }).click()
-  await page.getByRole('option', { name: 'Created (UTC)', exact: true }).click()
+  await page.getByRole('option', { name: 'Created date', exact: true }).click()
   await page.getByRole('combobox', { name: 'Filter operator', exact: true }).click()
   await page.getByRole('option', { name: 'between', exact: true }).click()
-  await page.getByLabel('Created (UTC) start (UTC)', { exact: true }).fill('2026-11-14T10:44')
-  await page.getByLabel('Created (UTC) end (UTC)', { exact: true }).fill('2026-11-14T10:46')
+  const advancedDate = page
+    .getByRole('dialog')
+    .getByRole('button', { name: 'Created date: All dates', exact: true })
+  await advancedDate.click()
+  const dateDialog = page.getByRole('dialog', { name: 'Created date', exact: true })
+  await expect(dateDialog).toBeVisible()
   await page.keyboard.press('Escape')
+  await expect(dateDialog).toBeHidden()
+  await expect(advancedDate).toBeVisible()
+  await advancedDate.click()
+  await dateDialog.getByRole('button', { name: 'Year', exact: true }).click()
+  await dateDialog.getByRole('button', { name: '2026', exact: true }).click()
+  await dateDialog.getByRole('button', { name: 'Month', exact: true }).click()
+  await dateDialog.getByRole('button', { name: 'November', exact: true }).click()
+  await dateDialog.getByRole('button', { name: /November 14th, 2026/ }).click()
+  const advancedClock = dateDialog.getByRole('switch', { name: 'Set time (UTC)', exact: true })
+  await expect(advancedClock).not.toBeChecked()
+  await advancedClock.click()
+  await dateDialog.getByLabel('Start time (UTC)', { exact: true }).fill('10:44')
+  await dateDialog.getByLabel('End time (UTC)', { exact: true }).fill('10:45')
+  await dateDialog.getByRole('button', { name: 'Apply', exact: true }).click()
+  await page.getByRole('button', { name: 'Done', exact: true }).click()
   await expect(page.getByText('Showing 1–2 of 2 transactions', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Reset filters', exact: true }).click()
-  await page.getByRole('button', { name: 'Saved views', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Default view', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'New view', exact: true }).click()
-  await page.getByPlaceholder('My active leads…').fill('Mock review')
-  await page.getByRole('button', { name: 'Save view', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Mock review', exact: true }).first()).toBeVisible()
-  await page.keyboard.press('Escape')
   await expect(page.getByText('Preview tools', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Simulate error' })).toHaveCount(0)
-  await expect(page.getByText(/mock data|UI preview|no live transactions/i)).toHaveCount(0)
   await expect(page.getByText('Showing 1–10 of 36 transactions', { exact: true })).toBeVisible()
   await page.screenshot({ path: 'test-results/transactions-desktop.png', fullPage: true })
   await page.evaluate(() => document.documentElement.classList.add('dark'))
@@ -182,5 +183,7 @@ test('mock transactions support filters, detail, export, errors and responsive l
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   )
+  const missing = await page.goto('/payments/transactions/unknown-demo-transaction')
+  expect(missing?.status()).toBe(404)
   expect(errors).toEqual([])
 })

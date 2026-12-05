@@ -28,9 +28,9 @@ describe('table messages', () => {
 
   it('preserves existing English accessible names', () => {
     const t = createTranslator({ locale: 'en', messages: tableMessages.en })
-    expect(t('navigation')).toBe('Transaction pagination')
+    expect(t('navigation')).toBe('Pagination')
     expect(t('search')).toBe('Search transactions')
-    expect(t('sort')).toBe('Sort transactions')
+    expect(t('sort')).toBe('Sort by')
     expect(t('rangeStart', { field: 'Created', timezone: ' (UTC)' })).toBe('Created start (UTC)')
     for (const [key, name] of Object.entries({
       firstPage: 'First page',

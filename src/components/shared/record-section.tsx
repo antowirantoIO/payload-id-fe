@@ -21,16 +21,16 @@ export function RecordSection({
     <section
       aria-labelledby={id}
       className={cn(
-        'min-w-0 border-b border-border/70 px-5 py-7 last:border-b-0 sm:px-6',
+        'min-w-0 border-b border-border/70 px-5 py-5 last:border-b-0 sm:px-6',
         className,
       )}
     >
-      <div className="mb-6 flex items-start gap-2.5">
+      <div className="mb-4 flex items-start gap-2.5">
         {Icon && (
           <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         )}
         <div className="min-w-0">
-          <h2 id={id} className="text-sm font-medium leading-6">
+          <h2 id={id} className="text-sm font-semibold leading-6">
             {title}
           </h2>
           {description && (

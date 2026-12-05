@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { WorkspaceHeader } from './dashboard/workspace-header'
+import { WorkspacePanel } from './dashboard/workspace-panel'
 
 /** Empty product landing, used only when no capability redirect is available. */
 export async function FeaturePending({
@@ -13,11 +14,11 @@ export async function FeaturePending({
   return (
     <>
       <WorkspaceHeader title={t(label)} />
-      <section className="mt-6 rounded-md border bg-card p-6">
+      <WorkspacePanel className="mt-3">
         <h2 className="font-semibold">{t('featurePending')}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{t('featurePendingDescription')}</p>
         {businessProfile && <p className="mt-4 text-sm">{t('featureProfileDescription')}</p>}
-      </section>
+      </WorkspacePanel>
     </>
   )
 }

@@ -66,6 +66,8 @@ interface DataTableProps<TData, TValue> {
   enableColumnResize?: boolean
   enableColumnPinning?: boolean
   stickyHeader?: boolean
+  appearance?: 'standalone' | 'workspace'
+  summaryBand?: ReactNode
   footerSummary?: ReactNode | ((table: import('@tanstack/react-table').Table<TData>) => ReactNode)
   paginationLabel?: string
   selectionLabel?: string
@@ -81,9 +83,9 @@ interface DataTableProps<TData, TValue> {
 }
 
 const DENSITY_PADDING = {
-  compact: 'py-1.5',
-  normal: 'py-3',
-  comfortable: 'py-4',
+  compact: '[--table-row-height:36px] [--table-cell-padding:4px]',
+  normal: '[--table-row-height:46px] [--table-cell-padding:8px]',
+  comfortable: '[--table-row-height:56px] [--table-cell-padding:12px]',
 } as const
 
 export function DataTable<TData, TValue>({
@@ -111,6 +113,8 @@ export function DataTable<TData, TValue>({
   enableColumnResize = false,
   enableColumnPinning = false,
   stickyHeader = false,
+  appearance = 'standalone',
+  summaryBand,
   footerSummary,
   paginationLabel,
   selectionLabel,
@@ -153,134 +157,60 @@ export function DataTable<TData, TValue>({
     getRowId: getRowId ? (row) => getRowId(row) : undefined,
   })
 
-  const cellPad = DENSITY_PADDING[density]
+  const inWorkspace = appearance === 'workspace'
+  const cellPad = 'py-(--table-cell-padding) text-xs'
+  const toolbarContent = typeof toolbar === 'function' ? toolbar(table) : toolbar
   const hasSelection = rowSelection && Object.keys(rowSelection).length > 0
   const hasLeftPinnedColumns = enableColumnPinning && table.getLeftVisibleLeafColumns().length > 0
   const hasRightPinnedColumns = enableColumnPinning && table.getRightVisibleLeafColumns().length > 0
 
   return (
-    <div className="space-y-3">
-      {typeof toolbar === 'function' ? toolbar(table) : toolbar}
-      {!errorContent && hasSelection && bulkActions && (
-        <DataTableBulkBar
-          table={table}
-          actions={bulkActions}
-          getRowId={getRowId}
-          selectionLabel={selectionLabel}
-          variant={bulkBarVariant}
-        />
-      )}
-      {errorContent ? (
-        errorContent
+    <div className="min-w-0 space-y-3">
+      {inWorkspace && toolbarContent ? (
+        <div className="py-1">{toolbarContent}</div>
       ) : (
-        <div className="relative overflow-hidden border border-border bg-card">
-          <Table
-            containerClassName="max-h-[65vh] overflow-auto"
-            style={{
-              width: enableColumnResize || enableColumnPinning ? table.getTotalSize() : undefined,
-              minWidth: '100%',
-            }}
+        toolbarContent
+      )}
+      {!errorContent && hasSelection && bulkActions && (
+        <div>
+          <DataTableBulkBar
+            table={table}
+            actions={bulkActions}
+            getRowId={getRowId}
+            selectionLabel={selectionLabel}
+            variant={bulkBarVariant}
+          />
+        </div>
+      )}
+      <div className={cn(inWorkspace && 'overflow-hidden rounded-[20px] border border-border')}>
+        {inWorkspace && !errorContent && (
+          <div className="portal-band flex min-h-9 flex-wrap items-center justify-between gap-x-3 px-4 py-2 text-xs font-medium">
+            {summaryBand ?? t('tableResults')}
+          </div>
+        )}
+        {errorContent ? (
+          <div className={inWorkspace ? 'p-3 sm:p-4' : undefined}>{errorContent}</div>
+        ) : (
+          <div
+            className={cn(
+              'relative overflow-hidden bg-card',
+              inWorkspace ? 'border-x-[12px] border-x-card' : 'border',
+            )}
           >
-            <TableHeader
-              className={cn('bg-surface', stickyHeader && 'sticky top-0 z-20 bg-surface')}
+            <Table
+              className={DENSITY_PADDING[density]}
+              containerClassName="max-h-[65vh] overflow-auto"
+              style={{
+                width: enableColumnResize || enableColumnPinning ? table.getTotalSize() : undefined,
+                minWidth: '100%',
+              }}
             >
-              {table.getHeaderGroups().map((hg) => (
-                <TableRow key={hg.id} className="hover:bg-transparent">
-                  {hg.headers.map((header) => {
-                    const pin = enableColumnPinning
-                      ? getPinnedColumnStyles(header.column)
-                      : {
-                          style: {},
-                          isPinned: false as const,
-                          isLastLeftPinned: false,
-                          isFirstRightPinned: false,
-                        }
-                    return (
-                      <TableHead
-                        key={header.id}
-                        colSpan={header.colSpan}
-                        style={{
-                          width:
-                            enableColumnResize || enableColumnPinning
-                              ? header.getSize()
-                              : undefined,
-                          ...pin.style,
-                        }}
-                        className={cn(
-                          'group/header relative h-11 font-medium text-muted-foreground',
-                          pin.isPinned && 'bg-surface',
-                          pin.isLastLeftPinned && 'border-r border-border',
-                          pin.isFirstRightPinned && 'border-l border-border',
-                          !pin.isPinned && hasLeftPinnedColumns && 'pl-6',
-                          !pin.isPinned && hasRightPinnedColumns && 'pr-6',
-                        )}
-                      >
-                        {header.isPlaceholder
-                          ? null
-                          : flexRender(header.column.columnDef.header, header.getContext())}
-                        {enableColumnResize && header.column.getCanResize() && (
-                          <button
-                            type="button"
-                            onMouseDown={header.getResizeHandler()}
-                            onTouchStart={header.getResizeHandler()}
-                            aria-label={t('resizeColumn')}
-                            className={cn(
-                              'absolute right-0 top-0 h-full w-1 cursor-col-resize select-none touch-none transition-opacity',
-                              'opacity-0 group-hover/header:opacity-100 hover:bg-primary',
-                              header.column.getIsResizing() && 'bg-primary opacity-100',
-                            )}
-                          />
-                        )}
-                      </TableHead>
-                    )
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody className={isFetching ? 'opacity-60 transition-opacity' : undefined}>
-              {isLoading ? (
-                Array.from({ length: pagination?.pageSize ?? 5 }).map((_, i) => (
-                  // biome-ignore lint/suspicious/noArrayIndexKey: skeleton rows
-                  <TableRow key={`skeleton-${i}`}>
-                    {columns.map((_col, j) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: skeleton cells
-                      <TableCell key={`skeleton-cell-${j}`} className={cellPad}>
-                        <Skeleton className="h-4 w-full" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : table.getRowModel().rows.length ? (
-                table.getRowModel().rows.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    data-state={row.getIsSelected() && 'selected'}
-                    className={cn(
-                      'group/row transition-colors hover:bg-muted/40 data-[state=selected]:bg-primary/[0.06] data-[state=selected]:hover:bg-primary/[0.08]',
-                      onRowClick && 'cursor-pointer',
-                    )}
-                    onClick={
-                      onRowClick
-                        ? (e) => {
-                            // Skip kalau klik landing di interactive child (checkbox,
-                            // button, link, input, role=button, [data-row-stop])
-                            // → biar tidak bentrok dgn row-level edit drawer.
-                            const target = e.target as HTMLElement
-                            if (
-                              target.closest(
-                                'button, a, input, label, [role="button"], [role="menuitem"], [role="checkbox"], [data-row-stop]',
-                              )
-                            ) {
-                              return
-                            }
-                            onRowClick(row)
-                          }
-                        : undefined
-                    }
-                  >
-                    {row.getVisibleCells().map((cell) => {
+              <TableHeader className={cn('bg-card', stickyHeader && 'sticky top-0 z-20')}>
+                {table.getHeaderGroups().map((hg) => (
+                  <TableRow key={hg.id} className="h-12 hover:bg-transparent">
+                    {hg.headers.map((header) => {
                       const pin = enableColumnPinning
-                        ? getPinnedColumnStyles(cell.column)
+                        ? getPinnedColumnStyles(header.column)
                         : {
                             style: {},
                             isPinned: false as const,
@@ -288,62 +218,163 @@ export function DataTable<TData, TValue>({
                             isFirstRightPinned: false,
                           }
                       return (
-                        <TableCell
-                          key={cell.id}
+                        <TableHead
+                          key={header.id}
+                          colSpan={header.colSpan}
+                          aria-sort={
+                            header.column.getSortIndex() === 0
+                              ? header.column.getIsSorted() === 'asc'
+                                ? 'ascending'
+                                : 'descending'
+                              : undefined
+                          }
                           style={{
                             width:
                               enableColumnResize || enableColumnPinning
-                                ? cell.column.getSize()
+                                ? header.getSize()
                                 : undefined,
                             ...pin.style,
                           }}
                           className={cn(
-                            cellPad,
-                            pin.isPinned &&
-                              'relative bg-card transition-colors group-hover/row:bg-[color:color-mix(in_oklch,var(--card),var(--muted-foreground)_4%)] group-data-[state=selected]/row:bg-[color:color-mix(in_oklch,var(--primary)_8%,var(--card))]',
+                            'group/header relative h-12 text-xs font-semibold text-muted-foreground uppercase',
+                            inWorkspace &&
+                              'not-last:after:pointer-events-none not-last:after:absolute not-last:after:inset-y-2.5 not-last:after:right-0 not-last:after:w-px not-last:after:bg-border',
+                            pin.isPinned && 'bg-card',
                             pin.isLastLeftPinned && 'border-r border-border',
                             pin.isFirstRightPinned && 'border-l border-border',
                             !pin.isPinned && hasLeftPinnedColumns && 'pl-6',
                             !pin.isPinned && hasRightPinnedColumns && 'pr-6',
                           )}
                         >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
+                          {header.isPlaceholder
+                            ? null
+                            : flexRender(header.column.columnDef.header, header.getContext())}
+                          {enableColumnResize && header.column.getCanResize() && (
+                            <button
+                              type="button"
+                              onMouseDown={header.getResizeHandler()}
+                              onTouchStart={header.getResizeHandler()}
+                              aria-label={t('resizeColumn')}
+                              className={cn(
+                                'absolute right-0 top-0 h-full w-1 cursor-col-resize select-none touch-none transition-opacity',
+                                'opacity-0 group-hover/header:opacity-100 hover:bg-primary',
+                                header.column.getIsResizing() && 'bg-primary opacity-100',
+                              )}
+                            />
+                          )}
+                        </TableHead>
                       )
                     })}
                   </TableRow>
-                ))
-              ) : (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={columns.length} className="h-44 text-center">
-                    <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 px-4">
-                      <div className="h-px w-8 bg-border" />
-                      <p className="font-medium text-foreground text-sm">{t('noRecords')}</p>
-                      <p className="text-muted-foreground text-xs leading-relaxed">
-                        {emptyMessage ?? t('emptyMessage')}
-                      </p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-      {!errorContent && (
-        <DataTablePagination
-          table={table}
-          navigationLabel={paginationLabel}
-          summary={typeof footerSummary === 'function' ? footerSummary(table) : footerSummary}
-        />
-      )}
+                ))}
+              </TableHeader>
+              <TableBody className={isFetching ? 'opacity-60 transition-opacity' : undefined}>
+                {isLoading ? (
+                  Array.from({ length: pagination?.pageSize ?? 5 }).map((_, i) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: skeleton rows
+                    <TableRow key={`skeleton-${i}`} className="h-(--table-row-height)">
+                      {columns.map((_col, j) => (
+                        // biome-ignore lint/suspicious/noArrayIndexKey: skeleton cells
+                        <TableCell key={`skeleton-cell-${j}`} className={cellPad}>
+                          <Skeleton className="h-4 w-full" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : table.getRowModel().rows.length ? (
+                  table.getRowModel().rows.map((row) => (
+                    <TableRow
+                      key={row.id}
+                      data-state={row.getIsSelected() && 'selected'}
+                      className={cn(
+                        'group/row h-(--table-row-height) transition-colors hover:bg-muted/40 data-[state=selected]:bg-primary/[0.06] data-[state=selected]:hover:bg-primary/[0.08]',
+                        onRowClick && 'cursor-pointer',
+                      )}
+                      onClick={
+                        onRowClick
+                          ? (e) => {
+                              // Skip kalau klik landing di interactive child (checkbox,
+                              // button, link, input, role=button, [data-row-stop])
+                              // → biar tidak bentrok dgn row-level edit drawer.
+                              const target = e.target as HTMLElement
+                              if (
+                                target.closest(
+                                  'button, a, input, label, [role="button"], [role="menuitem"], [role="checkbox"], [data-row-stop]',
+                                )
+                              ) {
+                                return
+                              }
+                              onRowClick(row)
+                            }
+                          : undefined
+                      }
+                    >
+                      {row.getVisibleCells().map((cell) => {
+                        const pin = enableColumnPinning
+                          ? getPinnedColumnStyles(cell.column)
+                          : {
+                              style: {},
+                              isPinned: false as const,
+                              isLastLeftPinned: false,
+                              isFirstRightPinned: false,
+                            }
+                        return (
+                          <TableCell
+                            key={cell.id}
+                            style={{
+                              width:
+                                enableColumnResize || enableColumnPinning
+                                  ? cell.column.getSize()
+                                  : undefined,
+                              ...pin.style,
+                            }}
+                            className={cn(
+                              cellPad,
+                              pin.isPinned &&
+                                'relative bg-card transition-colors group-hover/row:bg-[color:color-mix(in_oklch,var(--card),var(--muted-foreground)_4%)] group-data-[state=selected]/row:bg-[color:color-mix(in_oklch,var(--primary)_8%,var(--card))]',
+                              pin.isLastLeftPinned && 'border-r border-border',
+                              pin.isFirstRightPinned && 'border-l border-border',
+                              !pin.isPinned && hasLeftPinnedColumns && 'pl-6',
+                              !pin.isPinned && hasRightPinnedColumns && 'pr-6',
+                            )}
+                          >
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </TableCell>
+                        )
+                      })}
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={columns.length} className="h-44 text-center">
+                      <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 px-4">
+                        <div className="h-px w-8 bg-border" />
+                        <p className="font-medium text-foreground text-sm">{t('noRecords')}</p>
+                        <p className="text-muted-foreground text-xs leading-relaxed">
+                          {emptyMessage ?? t('emptyMessage')}
+                        </p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+        {!errorContent && (
+          <DataTablePagination
+            table={table}
+            appearance={appearance}
+            navigationLabel={paginationLabel}
+            summary={typeof footerSummary === 'function' ? footerSummary(table) : footerSummary}
+          />
+        )}
+      </div>
     </div>
   )
 }
 
 export { DataTableBulkBar } from './data-table-bulk-bar'
-export { DataTableSavedViews, type SavedViewItem } from './data-table-saved-views'
 export { DataTableSidePanel } from './data-table-side-panel'
 export { DataTableViewOptions } from './data-table-view-options'
-export { SaveViewDialog } from './save-view-dialog'
 export { selectColumn } from './select-column'

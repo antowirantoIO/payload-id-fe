@@ -1,6 +1,7 @@
 import type { ColumnDef } from '@tanstack/react-table'
 import { DataTableColumnHeader } from '@/components/shared/data-table/data-table-column-header'
 import { selectColumn } from '@/components/shared/data-table/select-column'
+import { Link } from '@/i18n/navigation'
 import type { Transaction } from '../contracts'
 import type { TransactionFormatters } from '../lib/format'
 import { type TransactionCopy, TransactionStatus } from './transaction-status'
@@ -9,10 +10,8 @@ export function createTransactionColumns({
   t,
   money,
   date,
-  inspect,
 }: TransactionFormatters & {
   t: TransactionCopy
-  inspect: (row: Transaction) => void
 }): ColumnDef<Transaction>[] {
   const columns: ColumnDef<Transaction>[] = [
     selectColumn<Transaction>({
@@ -25,13 +24,13 @@ export function createTransactionColumns({
       size: 220,
       header: t('reference'),
       cell: ({ row }) => (
-        <button
-          type="button"
-          onClick={() => inspect(row.original)}
-          className="min-h-9 whitespace-nowrap text-left font-mono text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        <Link
+          href={`/payments/transactions/${row.original.id}`}
+          prefetch={false}
+          className="inline-flex min-h-7 items-center whitespace-nowrap text-left font-mono text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >
           {row.original.platform_reference_id}
-        </button>
+        </Link>
       ),
     },
     {

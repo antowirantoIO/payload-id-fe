@@ -50,9 +50,9 @@ export function DataTableSidePanel({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent className={`w-full ${SIZE_CLASS[size]}`}>
-        <SheetHeader className="pr-12">
+        <SheetHeader className="bg-secondary/45 pr-12">
           <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1">
+            <div className="min-w-0 space-y-1 wrap-anywhere">
               <SheetTitle>{title}</SheetTitle>
               {description && <SheetDescription>{description}</SheetDescription>}
             </div>

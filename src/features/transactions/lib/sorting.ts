@@ -1,5 +1,4 @@
 import type { SortingState } from '@tanstack/react-table'
-import type { Transaction } from '../contracts'
 
 export function transactionSortLabel(sorting: SortingState) {
   const primarySort = sorting[0]
@@ -23,20 +22,4 @@ export function transactionSorting(value: string): SortingState {
       desc: value === 'newest' || value === 'amount_desc',
     },
   ]
-}
-
-// Detail navigation intentionally follows only the first sort, as before.
-export function orderTransactionDetails(rows: Transaction[], sorting: SortingState) {
-  const order = sorting[0]
-  if (!order) return rows
-  return [...rows].sort((a, b) => {
-    const value = (row: Transaction) =>
-      order.id === 'merchant_name'
-        ? (row.merchant?.name ?? '')
-        : String(row[order.id as keyof Transaction] ?? '')
-    const comparison = ['amount', 'fee_amount', 'net_amount'].includes(order.id)
-      ? Number(value(a)) - Number(value(b))
-      : value(a).localeCompare(value(b))
-    return order.desc ? -comparison : comparison
-  })
 }

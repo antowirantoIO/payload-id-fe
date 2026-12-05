@@ -1,14 +1,11 @@
 'use client'
 
-import { DownloadIcon, PlusIcon, RefreshCwIcon } from 'lucide-react'
+import { DownloadIcon, RefreshCwIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useMemo } from 'react'
-import { WorkspaceHeader } from '@/components/shared/dashboard/workspace-header'
-import { SaveViewDialog } from '@/components/shared/data-table'
 import { applyTableFilter } from '@/components/shared/data-table/lib/apply-filter'
 import { TableWorkspace } from '@/components/shared/data-table/table-workspace'
-import { WorkspaceSavedViews } from '@/components/shared/data-table/workspace-saved-views'
-import { Button } from '@/components/ui/button'
+import { WorkspaceListHeader } from '@/components/shared/data-table/workspace-list-header'
 import { useRouter } from '@/i18n/navigation'
 import { downloadFile } from '@/lib/download'
 import { useMerchantWorkspace } from '../hooks/use-merchant-workspace'
@@ -30,10 +27,7 @@ function download(rows: Merchant[]) {
 
 export function MerchantsPage() {
   const t = useTranslations('merchants')
-  const tabs = ['all', 'onboarding', 'active', 'suspended'].map((value) => ({
-    value,
-    label: t(`tabs.${value}`),
-  }))
+  const table = useTranslations('table')
   const columns = useMemo(() => buildMerchantColumns(t), [t])
   const fields = useMemo(() => buildMerchantFields(t), [t])
   const sortOptions = useMemo(() => buildMerchantSortOptions(t), [t])
@@ -45,8 +39,6 @@ export function MerchantsPage() {
     setSearch,
     filter,
     setFilter,
-    tab,
-    setTab,
     selection,
     setSelection,
     sorting,
@@ -61,16 +53,8 @@ export function MerchantsPage() {
     setNotice,
     change,
     setChange,
-    views,
-    setViews,
-    activeViewId,
-    setActiveViewId,
-    saveOpen,
-    setSaveOpen,
     sort,
     resetFilters,
-    applyView,
-    saveView,
   } = useMerchantWorkspace()
   const filtered = useMemo(
     () =>
@@ -80,33 +64,8 @@ export function MerchantsPage() {
           environment: row.is_sandbox ? 'sandbox' : 'production',
         })),
         filter,
-      ).filter(
-        (row) =>
-          tab === 'all' ||
-          (tab === 'onboarding'
-            ? ['DRAFT', 'PENDING_KYC', 'PENDING_APPROVAL', 'APPROVED'].includes(row.status)
-            : row.status === tab.toUpperCase()),
       ),
-    [rows, search, filter, tab],
-  )
-  const savedViews = (
-    <WorkspaceSavedViews
-      label={t('savedViews')}
-      hint={t('savedViewsHint')}
-      views={views}
-      activeViewId={activeViewId}
-      onSelect={(view) => applyView(views.find((item) => item.id === view?.id) ?? null)}
-      onSaveNew={() => setSaveOpen(true)}
-      onSetDefault={(view) =>
-        setViews((previous) =>
-          previous.map((item) => ({ ...item, is_default: item.id === view.id })),
-        )
-      }
-      onDelete={(view) => {
-        setViews((previous) => previous.filter((item) => item.id !== view.id))
-        if (activeViewId === view.id) setActiveViewId(null)
-      }}
-    />
+    [rows, search, filter],
   )
   const bulkChange = (ids: string[], status: MerchantStatus) => {
     const targets = filtered.filter((row) => ids.includes(row.id))
@@ -117,48 +76,19 @@ export function MerchantsPage() {
     setChange({ ids, status })
   }
   return (
-    <div>
-      <WorkspaceHeader
+    <div className="space-y-3">
+      <WorkspaceListHeader
         title={t('title')}
         description={t('subtitle')}
-        actions={
-          <>
-            <Button
-              variant="outline"
-              className="h-9"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              <RefreshCwIcon className="size-3.5" />
-              {t('refresh')}
-            </Button>
-            <Button
-              variant="outline"
-              className="h-9"
-              disabled={!filtered.length || query.isError || query.isPending}
-              onClick={() => download(filtered)}
-            >
-              <DownloadIcon className="size-3.5" />
-              {t('exportResults')}
-            </Button>
-            <Button className="h-9" onClick={() => router.push('/merchants/create')}>
-              <PlusIcon className="size-3.5" />
-              {t('addMerchant')}
-            </Button>
-          </>
-        }
+        refresh={{ disabled: query.isFetching, onClick: () => void query.refetch() }}
+        exportCsv={{
+          disabled: !filtered.length || query.isError || query.isPending,
+          onClick: () => download(filtered),
+        }}
+        create={{ label: t('addMerchant'), onClick: () => router.push('/merchants/create') }}
       />
       <TableWorkspace
         label={t('title')}
-        tabs={{
-          items: tabs,
-          value: tab,
-          onChange: (value) => {
-            setTab(value)
-            setSelection({})
-            setActiveViewId(null)
-          },
-        }}
         notice={notice}
         columns={columns}
         data={filtered}
@@ -170,10 +100,7 @@ export function MerchantsPage() {
         isLoading={query.isPending}
         isFetching={query.isFetching}
         sorting={sorting}
-        onSortingChange={(value) => {
-          setSorting(value)
-          setActiveViewId(null)
-        }}
+        onSortingChange={setSorting}
         rowSelection={selection}
         onRowSelectionChange={setSelection}
         columnVisibility={visibility}
@@ -206,22 +133,17 @@ export function MerchantsPage() {
           onSearch: (value) => {
             setSearch(value)
             setSelection({})
-            setActiveViewId(null)
           },
           filter,
           onFilter: (value) => {
             setFilter(value)
             setSelection({})
-            setActiveViewId(null)
           },
           fields,
           quickFields: ['status', 'tier'],
           sortOptions,
           searchLabel: t('search'),
           searchPlaceholder: t('searchPlaceholder'),
-          multiSearchPlaceholder: 'MRC001\nMRC002',
-          multiSearchApplyLabel: t('search'),
-          multiSearchDescription: t('multiSearchDescription'),
           sort,
           onSort: (value) => {
             if (value === 'custom') return
@@ -231,14 +153,12 @@ export function MerchantsPage() {
                 desc: value === 'newest' || value === 'name_desc',
               },
             ])
-            setActiveViewId(null)
           },
-          savedViews,
           onReset: resetFilters,
         }}
         bulkActions={[
           {
-            label: t('exportSelected'),
+            label: table('exportSelectedCsv'),
             icon: DownloadIcon,
             onSelect: (ids) => download(filtered.filter((row) => ids.includes(row.id))),
           },
@@ -253,12 +173,6 @@ export function MerchantsPage() {
             onSelect: (ids: string[]) => bulkChange(ids, status),
           })),
         ]}
-      />
-      <SaveViewDialog
-        open={saveOpen}
-        onOpenChange={setSaveOpen}
-        isPending={false}
-        onSubmit={saveView}
       />
       {change && (
         <MerchantStatusDialog

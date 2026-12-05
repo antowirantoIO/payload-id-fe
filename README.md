@@ -8,7 +8,6 @@ Frontend backoffice payment aggregator dengan Next.js App Router, TypeScript, da
 pnpm install
 # Siapkan .env.local dari contoh konfigurasi lokal, lalu isi AUTH_SECRET.
 # openssl rand -base64 32
-pnpm dev
 ```
 
 Konfigurasi server yang diperlukan:
@@ -20,7 +19,13 @@ IAM_API_URL=https://localhost/iam
 PAYMENT_API_URL=https://localhost/payment
 ```
 
-Buka http://localhost:3000. IAM harus dapat diakses dari server Next.js. Untuk sertifikat HTTPS lokal, gunakan `NODE_EXTRA_CA_CERTS` dengan CA tepercaya sebelum menjalankan Next.js; jangan menonaktifkan verifikasi TLS.
+Untuk backend lokal di repo saudara `../pg-agregator-payloads`, jalankan `make dev` dari repo backend. Target ini menyiapkan sertifikat localhost sebelum menyalakan Traefik. Setelah Traefik berjalan, mulai frontend dari repo ini:
+
+```sh
+pnpm dev
+```
+
+Buka http://localhost:3000. `pnpm dev` otomatis memakai sertifikat dari repo backend saudara jika tersedia. Kalau lokasi repo berbeda, atur `NODE_EXTRA_CA_CERTS` ke path sertifikat di shell sebelum menjalankan `pnpm dev`, bukan di `.env.local`. Gunakan hanya sertifikat lokal yang kamu buat sendiri; jangan menonaktifkan verifikasi TLS.
 
 ## Arsitektur
 
@@ -30,7 +35,7 @@ Buka http://localhost:3000. IAM harus dapat diakses dari server Next.js. Untuk s
 - `src/lib/auth/access.ts`: guard server eksplisit untuk session, profile, capability, serta feature landing. **Layout bukan satu-satunya pengaman:** setiap protected page tetap memanggil guard dan setiap endpoint memeriksa aksesnya sendiri.
 - `src/lib/workspace`: metadata produk, URL capability, serta selector navigasi/title yang netral terhadap environment. Icon mapping tetap di komponen layout. Permission policy tetap di `src/lib/auth/workspace.ts`.
 - `src/features`: konten, hook, query, dan aturan domain. Account memiliki profil/dashboard; auth memiliki login/logout; transactions dan merchants memiliki workspace domain.
-- `src/components/shared`: komposisi reusable seperti `TableWorkspace`, headers, filters, saved views, dan pending integration content. `src/components/ui` berisi primitive UI.
+- `src/components/shared`: komposisi reusable seperti `TableWorkspace`, headers, filters, dan pending integration content. `src/components/ui` berisi primitive UI.
 - `src/messages/compose.ts`: satu komposisi messages untuk runtime dan test parity; mendukung `en` dan `id`. Kontrol tabel umum memakai namespace `table`, bukan namespace transaksi.
 
 ### Menambah halaman
@@ -49,7 +54,7 @@ NextAuth Credentials memanggil IAM login. Backend token tetap dalam encrypted HT
 
 React Query memiliki server-data/cache; satu QueryClient per mounted provider, bukan singleton antaruser. Login dan logout menghapus cache. Sidebar/topbar menerima safe profile dari query yang sama. Zustand hanya untuk UI, tidak menyimpan token atau API records.
 
-Merchant demo records dimiliki provider pada layout `merchants`: bertahan saat navigasi list/create/detail/edit, reset setelah reload atau meninggalkan subtree. Filter dan saved views merchant page-local. Quick filters transaksi berada di Zustand; advanced filters, views, dan selection transaksi page-local. Tidak ada persistence tambahan.
+Data merchant dimuat dari IAM melalui BFF. Filter, pilihan kolom, density, dan seleksi tabel adalah state UI, bukan data backend. `/payments/transactions` adalah acuan UI halaman daftar; lihat [standar UI](docs/ui-baseline.md).
 
 ## Status integrasi
 

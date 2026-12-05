@@ -39,7 +39,8 @@ test('provider local create edit status archive and restore', async ({ page }) =
     .last()
     .getByRole('button', { name: 'Confirm', exact: true })
     .click()
-  await page.getByRole('tab', { name: 'Archived', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Record scope' }).click()
+  await page.getByRole('option', { name: 'Archived records', exact: true }).click()
   await page.getByRole('button', { name: 'E2E_PROVIDER', exact: true }).click()
   await page.getByRole('button', { name: 'Restore provider', exact: true }).click()
   await page
@@ -48,12 +49,13 @@ test('provider local create edit status archive and restore', async ({ page }) =
     .getByRole('button', { name: 'Confirm', exact: true })
     .click()
   await page.keyboard.press('Escape')
-  await page.getByRole('tab', { name: 'All providers', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Record scope' }).click()
+  await page.getByRole('option', { name: 'Current records', exact: true }).click()
   await expect(page.getByRole('button', { name: 'E2E_PROVIDER', exact: true })).toBeVisible()
   expect(calls).toEqual([])
 })
 
-test('partner saved views and local endpoint checks do not call providers', async ({ page }) => {
+test('partner inline search and local endpoint checks do not call providers', async ({ page }) => {
   await login(page)
   const writes: string[] = []
   page.on('request', (request) => {
@@ -71,22 +73,17 @@ test('partner saved views and local endpoint checks do not call providers', asyn
     .getByRole('button', { name: 'Confirm', exact: true })
     .click()
   await expect(
-    page.getByText('Endpoint configuration checked in this workspace.', { exact: true }),
+    page
+      .getByRole('region', { name: 'Activity' })
+      .getByText('Endpoint configuration checked in this workspace.', { exact: true }),
   ).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('textbox', { name: 'Search providers', exact: true }).fill('Nusantara')
-  await page.getByRole('button', { name: 'Saved views', exact: true }).click()
-  await page.getByRole('button', { name: 'New view', exact: true }).click()
-  await page.getByRole('dialog').getByLabel('Name', { exact: true }).fill('Nusantara view')
-  await page.getByRole('dialog').getByRole('button', { name: 'Save view', exact: true }).click()
-  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'PROVIDER_01', exact: true })).toBeVisible()
   await page.getByRole('textbox', { name: 'Search providers', exact: true }).fill('not-found')
-  await page.getByRole('button', { name: 'Saved views', exact: true }).click()
-  await page.getByRole('button', { name: 'Nusantara view', exact: true }).click()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('textbox', { name: 'Search providers', exact: true })).toHaveValue(
-    'Nusantara',
-  )
+  await expect(page.getByRole('button', { name: 'PROVIDER_01', exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reset filters', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Search providers', exact: true })).toHaveValue('')
   await expect(page.getByRole('button', { name: 'PROVIDER_01', exact: true })).toBeVisible()
   expect(writes).toEqual([])
 })
@@ -115,7 +112,8 @@ test('channel local create edit status archive and restore', async ({ page }) =>
     .last()
     .getByRole('button', { name: 'Confirm', exact: true })
     .click()
-  await page.getByRole('tab', { name: 'Archived', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Record scope' }).click()
+  await page.getByRole('option', { name: 'Archived records', exact: true }).click()
   await page.getByRole('button', { name: 'E2E_CHANNEL', exact: true }).click()
   await page.getByRole('button', { name: 'Restore', exact: true }).click()
   await page
@@ -123,7 +121,8 @@ test('channel local create edit status archive and restore', async ({ page }) =>
     .last()
     .getByRole('button', { name: 'Confirm', exact: true })
     .click()
-  await page.getByRole('tab', { name: 'All channels', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Record scope' }).click()
+  await page.getByRole('option', { name: 'Current records', exact: true }).click()
   await expect(page.getByRole('button', { name: 'E2E_CHANNEL', exact: true })).toBeVisible()
 })
 
@@ -159,7 +158,8 @@ test('routing rules support local lifecycle without broken detail navigation', a
     .last()
     .getByRole('button', { name: 'Confirm', exact: true })
     .click()
-  await page.getByRole('tab', { name: 'Archived rules', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Record scope' }).click()
+  await page.getByRole('option', { name: 'Archived records', exact: true }).click()
   await page.getByRole('button', { name: 'E2E_RULE', exact: true }).click()
   await page.getByRole('button', { name: 'Restore rule', exact: true }).click()
   await page
@@ -167,7 +167,8 @@ test('routing rules support local lifecycle without broken detail navigation', a
     .last()
     .getByRole('button', { name: 'Confirm', exact: true })
     .click()
-  await page.getByRole('tab', { name: 'All rules', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Record scope' }).click()
+  await page.getByRole('option', { name: 'Current records', exact: true }).click()
   await expect(page.getByRole('button', { name: 'E2E_RULE', exact: true })).toBeVisible()
   await page.setViewportSize({ width: 390, height: 844 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

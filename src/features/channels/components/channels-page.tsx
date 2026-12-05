@@ -1,15 +1,14 @@
 'use client'
 
 import type { RowSelectionState, SortingState } from '@tanstack/react-table'
-import { Download, Plus } from 'lucide-react'
+import { Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
-import { WorkspaceHeader } from '@/components/shared/dashboard/workspace-header'
 import { DataTableSidePanel } from '@/components/shared/data-table/data-table-side-panel'
 import { EMPTY_FILTER, type FilterGroup } from '@/components/shared/data-table/filters'
 import { applyTableFilter } from '@/components/shared/data-table/lib/apply-filter'
 import { TableWorkspace } from '@/components/shared/data-table/table-workspace'
-import { WorkspaceViewControl } from '@/components/shared/data-table/workspace-view-control'
+import { WorkspaceListHeader } from '@/components/shared/data-table/workspace-list-header'
 import { RecordSection } from '@/components/shared/record-section'
 import { Button } from '@/components/ui/button'
 import {
@@ -36,9 +35,10 @@ import { ChannelFormDialog } from './channel-form-dialog'
 
 export function ChannelsPage({ permissions }: { permissions: string[] }) {
   const t = useTranslations('channels')
+  const table = useTranslations('table')
   const local = useChannelWorkspace(permissions)
   const [search, setSearch] = useState('')
-  const [tab, setTab] = useState('all')
+  const [scope, setScope] = useState<'current' | 'archived'>('current')
   const [filter, setFilter] = useState<FilterGroup>(EMPTY_FILTER)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Channel | 'new' | null>(null)
@@ -50,14 +50,12 @@ export function ChannelsPage({ permissions }: { permissions: string[] }) {
   const visible = useMemo(
     () =>
       applyTableFilter(
-        filterChannels(local.rows, search, tab === 'archived').filter((row) =>
-          tab === 'archived'
-            ? !!row.deleted_at
-            : !row.deleted_at && (tab === 'all' || row.status === tab),
+        filterChannels(local.rows, search, scope === 'archived').filter(
+          (row) => Boolean(row.deleted_at) === (scope === 'archived'),
         ),
         filter,
       ),
-    [local.rows, search, tab, filter],
+    [local.rows, search, scope, filter],
   )
   const columns = useMemo(() => buildChannelColumns(t, (row) => setSelectedId(row.id)), [t])
   const actionLabel =
@@ -76,27 +74,16 @@ export function ChannelsPage({ permissions }: { permissions: string[] }) {
     setSelection({})
   }
   return (
-    <div className="space-y-5">
-      <WorkspaceHeader
+    <div className="space-y-3">
+      <WorkspaceListHeader
         title={t('title')}
         description={t('description')}
-        actions={
-          <>
-            <Button
-              variant="outline"
-              disabled={!visible.length}
-              onClick={() => downloadFile(exportChannels(visible), 'channels.csv')}
-            >
-              <Download className="size-3.5" />
-              {t('export')}
-            </Button>
-            {local.can('create') && (
-              <Button onClick={() => setEditing('new')}>
-                <Plus className="size-3.5" />
-                {t('add')}
-              </Button>
-            )}
-          </>
+        exportCsv={{
+          disabled: !visible.length,
+          onClick: () => downloadFile(exportChannels(visible), 'channels.csv'),
+        }}
+        create={
+          local.can('create') ? { label: t('add'), onClick: () => setEditing('new') } : undefined
         }
       />
       {local.notice && (
@@ -106,20 +93,6 @@ export function ChannelsPage({ permissions }: { permissions: string[] }) {
       )}
       <TableWorkspace
         label={t('title')}
-        tabs={{
-          items: ['all', ...channelStatuses, 'archived'].map((value) => ({
-            value,
-            label: channelStatuses.some((status) => status === value)
-              ? t(`statuses.${value}`)
-              : t(value),
-          })),
-          value: tab,
-          onChange: (value) => {
-            setTab(value)
-            setSelectedId(null)
-            setSelection({})
-          },
-        }}
         columns={columns}
         data={visible}
         getRowId={(row) => row.id}
@@ -131,10 +104,9 @@ export function ChannelsPage({ permissions }: { permissions: string[] }) {
         onRowSelectionChange={setSelection}
         onRowClick={(row) => setSelectedId(row.original.id)}
         emptyMessage={t('empty')}
-        paginationLabel={t('pagination')}
         bulkActions={[
           {
-            label: t('export'),
+            label: table('exportSelectedCsv'),
             icon: Download,
             onSelect: (ids) =>
               downloadFile(
@@ -156,9 +128,16 @@ export function ChannelsPage({ permissions }: { permissions: string[] }) {
           },
           searchLabel: t('search'),
           searchPlaceholder: t('searchPlaceholder'),
-          multiSearchApplyLabel: t('search'),
-          multiSearchDescription: t('searchPlaceholder'),
+          scope: {
+            value: scope,
+            onChange: (value) => {
+              setScope(value)
+              setSelection({})
+              setSelectedId(null)
+            },
+          },
           fields: [
+            { id: 'created_at', label: table('createdDate'), type: 'date', includeTime: true },
             {
               id: 'status',
               label: t('status'),
@@ -184,7 +163,7 @@ export function ChannelsPage({ permissions }: { permissions: string[] }) {
               })),
             },
           ],
-          quickFields: ['category', 'direction'],
+          quickFields: ['status', 'category', 'direction'],
           sort:
             sorting.length === 1 && sorting[0].id === 'updated_at'
               ? sorting[0].desc
@@ -192,33 +171,12 @@ export function ChannelsPage({ permissions }: { permissions: string[] }) {
                 : 'oldest'
               : 'custom',
           onSort: (value) => setSorting([{ id: 'updated_at', desc: value !== 'oldest' }]),
-          sortLabel: t('sort'),
           sortOptions: [
             { value: 'newest', label: t('newest') },
             { value: 'oldest', label: t('oldest') },
           ],
-          savedViews: (
-            <WorkspaceViewControl
-              label={t('savedViews')}
-              state={{ search, filter, tab, sorting, density }}
-              defaultState={{
-                search: '',
-                filter: EMPTY_FILTER,
-                tab: 'all',
-                sorting: [{ id: 'updated_at', desc: true }],
-                density: 'normal' as const,
-              }}
-              onApply={(view) => {
-                setSearch(view.search)
-                setFilter(view.filter)
-                setTab(view.tab)
-                setSorting(view.sorting)
-                setDensity(view.density)
-                setSelection({})
-              }}
-            />
-          ),
           onReset: () => {
+            setScope('current')
             setSearch('')
             setFilter(EMPTY_FILTER)
             setSelection({})
