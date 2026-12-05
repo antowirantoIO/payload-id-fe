@@ -520,7 +520,7 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
             <dl className="grid gap-4 sm:grid-cols-2">
               <div>
                 <dt className="text-xs text-muted-foreground">{t('provider')}</dt>
-                <dd className="mt-1 text-sm">{currentPayout.issuer?.name ?? t('notProvided')}</dd>
+                <dd className="mt-1 text-sm">{currentPayout.provider?.name ?? t('notProvided')}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">{t('channel')}</dt>

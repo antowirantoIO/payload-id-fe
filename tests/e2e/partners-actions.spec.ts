@@ -60,7 +60,7 @@ test('partner saved views and local endpoint checks do not call providers', asyn
     if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method())) writes.push(request.url())
   })
   await page.goto('/partners/providers')
-  await page.getByRole('button', { name: 'ISSUER_01', exact: true }).click()
+  await page.getByRole('button', { name: 'PROVIDER_01', exact: true }).click()
   await page.getByRole('button', { name: 'Test connection', exact: true }).click()
   await expect(page.getByRole('dialog').last()).toContainText(
     'does not contact the external provider',
@@ -87,7 +87,7 @@ test('partner saved views and local endpoint checks do not call providers', asyn
   await expect(page.getByRole('textbox', { name: 'Search providers', exact: true })).toHaveValue(
     'Nusantara',
   )
-  await expect(page.getByRole('button', { name: 'ISSUER_01', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'PROVIDER_01', exact: true })).toBeVisible()
   expect(writes).toEqual([])
 })
 test('channel local create edit status archive and restore', async ({ page }) => {
@@ -136,7 +136,7 @@ test('routing rules support local lifecycle without broken detail navigation', a
     'Provider name': 'Workspace Provider',
     'Channel code': 'E2E_TRANSFER',
     'Channel name': 'Workspace Channel',
-    'Issuer channel code': 'E2E_RULE',
+    'Provider channel code': 'E2E_RULE',
   }))
     await page.getByLabel(label, { exact: true }).fill(value)
   await page.getByRole('button', { name: 'Save rule', exact: true }).click()

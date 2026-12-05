@@ -32,7 +32,7 @@ export function makeRoutingFixtures(): RoutingRecord[] {
       channel_code: channel.code,
       channel_name: channel.name,
       merchant_scope: scopes[Math.floor(index / 12) % scopes.length],
-      issuer_channel_code: `${provider.code}_${channel.code}`,
+      provider_channel_code: `${provider.code}_${channel.code}`,
       status: index % 5 === 0 ? 'INACTIVE' : 'ACTIVE',
       min_amount: index % 3 === 0 ? '10000' : undefined,
       max_amount: index % 4 === 0 ? '50000000' : undefined,
@@ -65,7 +65,7 @@ export function filterRouting(
             row.provider_name,
             row.channel_code,
             row.channel_name,
-            row.issuer_channel_code,
+            row.provider_channel_code,
             row.merchant_scope,
           ].some((value) => value.toLowerCase().includes(term)),
         )) &&

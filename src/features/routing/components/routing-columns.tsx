@@ -8,7 +8,7 @@ import { SemanticStatus } from '@/components/shared/semantic-status'
 import { compareRoutingAmounts, type RoutingRecord } from '../schemas/contracts'
 
 const fields = [
-  'issuer_channel_code',
+  'provider_channel_code',
   'provider_name',
   'channel_name',
   'merchant_scope',
@@ -25,11 +25,11 @@ export function buildRoutingColumns(
   return [
     selectColumn<RoutingRecord>({
       pageLabel: t('selectPage'),
-      rowLabel: (row) => t('selectRow', { code: row.issuer_channel_code }),
+      rowLabel: (row) => t('selectRow', { code: row.provider_channel_code }),
     }),
     ...fields.map((key): ColumnDef<RoutingRecord> => ({
       accessorKey: key,
-      size: key === 'issuer_channel_code' || key === 'merchant_scope' ? 220 : 170,
+      size: key === 'provider_channel_code' || key === 'merchant_scope' ? 220 : 170,
       meta: { label: t(key) },
       sortingFn: ['min_amount', 'max_amount'].includes(key)
         ? (a, b) =>
@@ -37,7 +37,7 @@ export function buildRoutingColumns(
         : 'auto',
       header: ({ column }) => <DataTableColumnHeader column={column} title={t(key)} />,
       cell: ({ row }) =>
-        key === 'issuer_channel_code' ? (
+        key === 'provider_channel_code' ? (
           <button
             type="button"
             onClick={() => inspect(row.original)}

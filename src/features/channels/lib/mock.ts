@@ -21,7 +21,7 @@ export const mockChannels: Channel[] = channelListSchema.parse(
       status: channelStatuses[index % channelStatuses.length],
       created_at: created,
       updated_at: new Date(Date.parse(created) + index * 86400000).toISOString(),
-      provider_code: index % 4 === 0 ? 'ISSUER_01' : 'ISSUER_02',
+      provider_code: index % 4 === 0 ? 'PROVIDER_01' : 'PROVIDER_02',
       provider_name: index % 4 === 0 ? 'Nusantara Pay' : 'Cloud Money',
     }
   }),

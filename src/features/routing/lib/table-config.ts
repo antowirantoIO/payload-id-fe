@@ -10,7 +10,7 @@ export const routingFields: FieldConfig[] = [
       'provider_name',
       'channel_code',
       'channel_name',
-      'issuer_channel_code',
+      'provider_channel_code',
       'merchant_scope',
     ] as const
   ).map((id) => ({ id, label: id.replaceAll('_', ' '), type: 'text' as const })),

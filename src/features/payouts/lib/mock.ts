@@ -48,10 +48,10 @@ export const mockPayouts: Payout[] = payoutListSchema.parse(
         code: `DEMO_${(index % 3) + 1}`,
         name: `Merchant ${(index % 3) + 1}`,
       },
-      issuer: {
-        id: 'mock-issuer',
-        code: index % 2 ? 'BILLER' : 'ISSUER',
-        name: index % 2 ? 'Biller Network' : 'Issuer Network',
+      provider: {
+        id: 'mock-provider',
+        code: index % 2 ? 'BILLER' : 'PROVIDER',
+        name: index % 2 ? 'Biller Network' : 'Provider Network',
       },
       channel: {
         id: 'mock-channel',

@@ -37,9 +37,9 @@ export function RoutingPage({ permissions }: { permissions: string[] }) {
 function RoutingWorkspace({ permissions }: { permissions: string[] }) {
   const t = useTranslations('routing')
   const local = useRoutingDemo()
-  const canCreate = permissions.includes('merchant_issuer_channel.create')
-  const canUpdate = permissions.includes('merchant_issuer_channel.update')
-  const canDelete = permissions.includes('merchant_issuer_channel.delete')
+  const canCreate = permissions.includes('merchant_provider_channel.create')
+  const canUpdate = permissions.includes('merchant_provider_channel.update')
+  const canDelete = permissions.includes('merchant_provider_channel.delete')
   const [search, setSearch] = useState('')
   const [tab, setTab] = useState('all')
   const [filter, setFilter] = useState<FilterGroup>(EMPTY_FILTER)
@@ -75,7 +75,7 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
       'channel_code',
       'channel_name',
       'merchant_scope',
-      'issuer_channel_code',
+      'provider_channel_code',
       'status',
       'min_amount',
       'max_amount',
@@ -285,7 +285,7 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
             if (!open) setSelectedId(null)
           }}
           title={t('details')}
-          description={selected.issuer_channel_code}
+          description={selected.provider_channel_code}
           footer={
             <div className="flex flex-wrap gap-2">
               {tab !== 'archived' && canUpdate && (
@@ -340,7 +340,7 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
                   'provider_code',
                   'channel_name',
                   'channel_code',
-                  'issuer_channel_code',
+                  'provider_channel_code',
                   'status',
                 ] as const
               ).map((key) => (
@@ -398,7 +398,7 @@ function RoutingWorkspace({ permissions }: { permissions: string[] }) {
               <DialogTitle>{t('confirmTitle', { action: t(action) })}</DialogTitle>
               <DialogDescription>{t('confirmDescription')}</DialogDescription>
             </DialogHeader>
-            <p className="font-mono text-sm">{selected.issuer_channel_code}</p>
+            <p className="font-mono text-sm">{selected.provider_channel_code}</p>
             {error && (
               <p role="alert" className="text-sm text-destructive">
                 {t(error)}

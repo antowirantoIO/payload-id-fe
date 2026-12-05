@@ -63,7 +63,7 @@ export const mockTransactions: Transaction[] = Array.from({ length: 36 }, (_, in
       code: `DEMO_${(index % 3) + 1}`,
       name: `Merchant ${(index % 3) + 1}`,
     },
-    issuer: { id: 'mock-issuer', code: 'PROVIDER', name: 'Payment Provider' },
+    provider: { id: 'mock-provider', code: 'PROVIDER', name: 'Payment Provider' },
     channel,
     transaction_type: payout ? 'PAYOUT' : 'PAYIN',
     status,

@@ -13,7 +13,7 @@ export const channelMessages = {
     unavailable: 'This channel is no longer available.',
 
     title: 'Payment channels',
-    description: 'Manage issuer routes and settlement capabilities.',
+    description: 'Manage provider routes and settlement capabilities.',
     add: 'Add channel',
     edit: 'Edit channel',
     create: 'Create channel',
@@ -109,7 +109,7 @@ export const channelMessages = {
     unavailable: 'Channel ini tidak lagi tersedia.',
 
     title: 'Channel pembayaran',
-    description: 'Kelola rute issuer dan kemampuan settlement.',
+    description: 'Kelola rute provider dan kemampuan settlement.',
     add: 'Tambah channel',
     edit: 'Edit channel',
     create: 'Buat channel',

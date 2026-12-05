@@ -4,7 +4,7 @@ Navigation uses IAM `/auth/me`: tenant type, merchant association, role codes an
 
 - Platform backoffice: platform tenant without a merchant association. Operations, finance, partner management and administration are filtered by IAM permissions.
 - Reseller: reseller tenant without a merchant association. Merchant/tenant management, transaction monitoring, fees, balances and reseller settlements are available only within the workspace allowlist and IAM permissions.
-- Merchant: a user associated with a merchant. Payments, payouts, balances, withdrawals, settlement and integration configuration are filtered by IAM permissions. Global issuer, reconciliation, platform configuration and Vault modules are excluded even if a broad permission is accidentally assigned.
+- Merchant: a user associated with a merchant. Payments, payouts, balances, withdrawals, settlement and integration configuration are filtered by IAM permissions. Global provider, reconciliation, platform configuration and Vault modules are excluded even if a broad permission is accidentally assigned.
 - Unknown tenant types fail closed. Vault contract-reference pages are reserved for platform SUPER_ADMIN. No crypto operation is exposed.
 
 The module page applies the same policy server-side, returning 404 for excluded modules. Backend tenant isolation and authorization remain mandatory for every future API integration. Current module pages are contract-reference placeholders, not scoped business-data screens.
@@ -15,4 +15,4 @@ The active sidebar uses feature accordions only when two or more distinct subfea
 
 Module policy: `src/lib/auth/workspace.ts`. Active feature grouping/policy: `src/components/layout/features.ts`. Backend inventory: `src/components/layout/navigation.ts`.
 
-Verification: unit tests cover workspace boundaries, missing permissions, unknown tenants, response validation and dashboard translation keys. Browser tests exercise actual platform and merchant dashboard BFF responses, navigation and denied direct access to platform issuer pages. Reseller behavior is policy-unit-tested, not verified with a live reseller login. Local HTTPS still requires trusted backend certificates or the previously documented temporary development workaround.
+Verification: unit tests cover workspace boundaries, missing permissions, unknown tenants, response validation and dashboard translation keys. Browser tests exercise actual platform and merchant dashboard BFF responses, navigation and denied direct access to platform provider pages. Reseller behavior is policy-unit-tested, not verified with a live reseller login. Local HTTPS still requires trusted backend certificates or the previously documented temporary development workaround.

@@ -15,7 +15,7 @@ describe('service navigation', () => {
     expect(serviceNavigation.map((service) => service.slug)).toEqual([
       'iam',
       'payment',
-      'issuer',
+      'provider',
       'accounting',
       'open',
       'vault',

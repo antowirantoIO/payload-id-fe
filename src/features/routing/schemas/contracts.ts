@@ -22,7 +22,7 @@ const fields = {
   channel_code: z.string().trim().min(1),
   channel_name: z.string().trim().min(1),
   merchant_scope: z.string().trim().min(1),
-  issuer_channel_code: z.string().trim().min(1),
+  provider_channel_code: z.string().trim().min(1),
   status: routingStatusSchema,
   min_amount: amount.optional(),
   max_amount: amount.optional(),

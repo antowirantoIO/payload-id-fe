@@ -8,7 +8,7 @@ export const mockProviders: Provider[] = providerListSchema.parse(
     const checked = new Date(Date.UTC(2026, 10, 21, 8 - index, 20)).toISOString()
     return providerSchema.parse({
       id: `provider-${number}`,
-      code: `ISSUER_${String(number).padStart(2, '0')}`,
+      code: `PROVIDER_${String(number).padStart(2, '0')}`,
       name: names[index],
       description: `${names[index]} payment processing integration.`,
       base_url: `https://api.provider-${number}.example.com/v1`,

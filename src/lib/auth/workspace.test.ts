@@ -10,7 +10,7 @@ function profile(overrides: Partial<WorkspaceProfile> = {}): WorkspaceProfile {
     tenant_type: 'PLATFORM',
     merchant_id: undefined,
     roles: [],
-    permissions: ['transaction.read', 'issuer.view', 'tenant.view'],
+    permissions: ['transaction.read', 'provider.view', 'tenant.view'],
     ...overrides,
   }
 }
@@ -18,8 +18,8 @@ it('separates merchant and reseller from platform even with broad permissions', 
   const merchant = profile({ merchant_id: 'm' })
   expect(workspaceFor(merchant)).toBe('merchant')
   expect(canViewModule(merchant, 'payment', 'transactions')).toBe(true)
-  expect(canViewModule(merchant, 'issuer', 'issuers')).toBe(false)
-  expect(canViewModule(profile({ tenant_type: 'RESELLER' }), 'issuer', 'issuers')).toBe(false)
+  expect(canViewModule(merchant, 'provider', 'providers')).toBe(false)
+  expect(canViewModule(profile({ tenant_type: 'RESELLER' }), 'provider', 'providers')).toBe(false)
 })
 it('fails closed for missing permissions and unknown tenant types', () => {
   expect(canViewModule(profile({ permissions: [] }), 'payment', 'transactions')).toBe(false)

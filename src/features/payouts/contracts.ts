@@ -30,7 +30,7 @@ export const payoutSchema = z.object({
   id: z.string(),
   tenant: reference.extend({ type: z.string(), status: z.string() }).nullable(),
   merchant: reference.nullable(),
-  issuer: reference.nullish(),
+  provider: reference.nullish(),
   channel: reference.extend({ category: z.string() }).nullish(),
   channel_code: z.string().nullish(),
   transaction_type: z.literal('PAYOUT'),

@@ -67,11 +67,11 @@ export const features: readonly Feature[] = [
     group: 'businessGroup',
     workspaces: platform,
     modules: [
-      'issuer/issuers',
-      'issuer/channels',
-      'issuer/mappings',
-      'issuer/routing',
-      'issuer/credentials',
+      'provider/providers',
+      'provider/channels',
+      'provider/mappings',
+      'provider/routing',
+      'provider/credentials',
     ],
   },
   {
@@ -105,7 +105,7 @@ export const features: readonly Feature[] = [
     label: 'featurePricing',
     group: 'financeGroup',
     workspaces: ['platform', 'reseller'],
-    modules: ['accounting/fees', 'issuer/fees'],
+    modules: ['accounting/fees', 'provider/fees'],
   },
   {
     slug: 'reports',
@@ -155,7 +155,7 @@ export const features: readonly Feature[] = [
     label: 'featureSettings',
     group: 'administrationGroup',
     workspaces: platform,
-    modules: ['iam/system', 'iam/notifications', 'issuer/monitoring'],
+    modules: ['iam/system', 'iam/notifications', 'provider/monitoring'],
   },
 ]
 
@@ -176,7 +176,7 @@ export function canViewFeature(profile: WorkspaceProfile, feature: Feature) {
 const sidebarSubfeatures: Record<string, readonly string[]> = {
   payments: ['payment/transactions', 'payment/refunds'],
   payouts: ['payment/payouts', 'payment/batches'],
-  partners: ['issuer/issuers', 'issuer/channels', 'issuer/routing'],
+  partners: ['provider/providers', 'provider/channels', 'provider/routing'],
   balances: ['accounting/wallets', 'accounting/ledger', 'accounting/withdrawals'],
   settlements: ['accounting/settlements', 'accounting/schedules', 'accounting/reseller'],
   reconciliation: ['accounting/reconciliation', 'accounting/disputes'],

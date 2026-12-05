@@ -15,7 +15,7 @@ const profile: WorkspaceProfile = {
   permissions: [
     'transaction.read',
     'payout.read',
-    'issuer.view',
+    'provider.view',
     'tenant.view',
     'merchant.view',
     'user.view',

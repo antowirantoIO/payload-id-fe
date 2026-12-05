@@ -20,7 +20,7 @@ export function useProviderLocal(permissions: string[]) {
   }
   const can = (permission: string) => permissions.includes(permission)
   const save = (input: ProviderInput, id?: string) => {
-    if (!can(id ? 'issuer.update' : 'issuer.create')) return { errors: { required: 'forbidden' } }
+    if (!can(id ? 'provider.update' : 'provider.create')) return { errors: { required: 'forbidden' } }
     const row = current.current.find((item) => item.id === id)
     if (id && (!row || row.deleted_at)) return { errors: { required: 'forbidden' } }
     const errors = validateProvider(input, current.current, id)
@@ -34,7 +34,7 @@ export function useProviderLocal(permissions: string[]) {
     return { errors: {} }
   }
   const act = (id: string, action: 'delete' | 'restore' | ProviderStatus) => {
-    if (!can(action === 'delete' ? 'issuer.delete' : 'issuer.update')) return
+    if (!can(action === 'delete' ? 'provider.delete' : 'provider.update')) return
     const at = new Date().toISOString()
     commit(
       current.current.map((row) => (row.id === id ? transitionProvider(row, action, at) : row)),
@@ -42,7 +42,7 @@ export function useProviderLocal(permissions: string[]) {
   }
   const test = (id: string) => {
     const row = current.current.find((item) => item.id === id)
-    if (!can('issuer.update') || !row || row.deleted_at) return
+    if (!can('provider.update') || !row || row.deleted_at) return
     const result = testProviderConnection(row)
     const at = new Date().toISOString()
     commit(
@@ -60,7 +60,7 @@ export function useProviderLocal(permissions: string[]) {
   }
   const credential = (id: string, name: string, remove: boolean) => {
     if (
-      !can(remove ? 'issuer_credential.delete' : 'issuer_credential.create') ||
+      !can(remove ? 'provider_credential.delete' : 'provider_credential.create') ||
       !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(name)
     )
       return

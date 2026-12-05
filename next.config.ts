@@ -15,7 +15,7 @@ export default createNextIntlPlugin()({
       { source: '/features/:slug', destination: '/:slug' },
       { source: '/modules/iam', destination: '/resellers' },
       { source: '/modules/payment', destination: '/payments' },
-      { source: '/modules/issuer', destination: '/partners' },
+      { source: '/modules/provider', destination: '/partners' },
       { source: '/modules/accounting', destination: '/balances' },
       { source: '/modules/open', destination: '/integrations' },
       { source: '/modules/vault', destination: '/internal/vault/keys' },

@@ -102,7 +102,7 @@ export function TransactionDetailPanel({
               values: [
                 ['type', t(selected.transaction_type)],
                 ['channel', selected.channel?.name || selected.channel_code],
-                ['issuer', selected.issuer?.name],
+                ['provider', selected.provider?.name],
                 ['amount', money(selected.amount, selected.currency)],
                 ['fee', money(selected.fee_amount, selected.currency)],
                 [

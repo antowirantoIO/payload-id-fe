@@ -35,9 +35,9 @@ type Action = 'delete' | 'restore' | 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE' | 'te
 export function ProvidersPage({ permissions }: { permissions: string[] }) {
   const t = useTranslations('providers')
   const local = useProviderLocal(permissions)
-  const canCreate = permissions.includes('issuer.create')
-  const canUpdate = permissions.includes('issuer.update')
-  const canDelete = permissions.includes('issuer.delete')
+  const canCreate = permissions.includes('provider.create')
+  const canUpdate = permissions.includes('provider.update')
+  const canDelete = permissions.includes('provider.delete')
   const [search, setSearch] = useState('')
   const [tab, setTab] = useState('all')
   const [filter, setFilter] = useState<FilterGroup>(EMPTY_FILTER)
@@ -322,9 +322,9 @@ export function ProvidersPage({ permissions }: { permissions: string[] }) {
         >
           <ProviderDetail
             provider={selected}
-            canViewCredentials={permissions.includes('issuer_credential.view')}
+            canViewCredentials={permissions.includes('provider_credential.view')}
           />
-          {!selected.deleted_at && permissions.includes('issuer_credential.create') && (
+          {!selected.deleted_at && permissions.includes('provider_credential.create') && (
             <form
               className="grid gap-3 px-6 py-5"
               onSubmit={(event) => {
@@ -350,8 +350,8 @@ export function ProvidersPage({ permissions }: { permissions: string[] }) {
             </form>
           )}
           {!selected.deleted_at &&
-            permissions.includes('issuer_credential.view') &&
-            permissions.includes('issuer_credential.delete') && (
+            permissions.includes('provider_credential.view') &&
+            permissions.includes('provider_credential.delete') && (
               <div className="flex flex-wrap gap-2 px-6 pb-6">
                 {selected.credential_keys.map((key) => (
                   <Button

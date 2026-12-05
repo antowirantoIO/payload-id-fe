@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const issuerStatuses = ['ACTIVE', 'INACTIVE', 'MAINTENANCE', 'ARCHIVED'] as const
+export const providerStatuses = ['ACTIVE', 'INACTIVE', 'MAINTENANCE', 'ARCHIVED'] as const
 export const healthStatuses = ['HEALTHY', 'DEGRADED', 'DOWN', 'UNTESTED'] as const
 const url = z.string().url()
 export const providerSchema = z.object({
@@ -10,7 +10,7 @@ export const providerSchema = z.object({
   description: z.string().nullable().optional(),
   base_url: url,
   base_url_sandbox: url.nullable().optional(),
-  status: z.enum(issuerStatuses),
+  status: z.enum(providerStatuses),
   health_status: z.enum(healthStatuses),
   health_checked_at: z.iso.datetime().nullable().optional(),
   supported_currencies: z.array(z.string()),
@@ -25,5 +25,5 @@ export const providerSchema = z.object({
 })
 export const providerListSchema = z.array(providerSchema)
 export type Provider = z.infer<typeof providerSchema>
-export type ProviderStatus = (typeof issuerStatuses)[number]
+export type ProviderStatus = (typeof providerStatuses)[number]
 export type ProviderHealthStatus = (typeof healthStatuses)[number]
