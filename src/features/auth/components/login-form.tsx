@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl'
 import type { FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { useRouter } from '@/i18n/navigation'
 import { PasswordInput } from './password-input'
 export function LoginForm() {
@@ -29,11 +30,9 @@ export function LoginForm() {
     login.mutate({ email: String(data.get('email')), password: String(data.get('password')) })
   }
   return (
-    <form onSubmit={submit} className="w-full min-w-0 space-y-5">
+    <form method="post" onSubmit={submit} className="w-full min-w-0 space-y-5">
       <div className="grid gap-2">
-        <label htmlFor="email" className="text-sm font-medium">
-          {t('email')}
-        </label>
+        <Label htmlFor="email">{t('email')}</Label>
         <Input
           id="email"
           name="email"
@@ -45,9 +44,7 @@ export function LoginForm() {
         />
       </div>
       <div className="grid gap-2">
-        <label htmlFor="password" className="text-sm font-medium">
-          {t('password')}
-        </label>
+        <Label htmlFor="password">{t('password')}</Label>
         <PasswordInput
           id="password"
           name="password"

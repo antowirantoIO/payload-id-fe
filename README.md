@@ -6,7 +6,8 @@ Frontend backoffice payment aggregator dengan Next.js App Router, TypeScript, da
 
 ```sh
 pnpm install
-# Siapkan .env.local dari contoh konfigurasi lokal, lalu isi AUTH_SECRET.
+cp .env.local.example .env.local # Untuk setup baru; jangan timpa file yang sudah ada.
+# Isi AUTH_SECRET.
 # openssl rand -base64 32
 ```
 
@@ -16,6 +17,7 @@ Konfigurasi server yang diperlukan:
 AUTH_SECRET=
 AUTH_URL=http://localhost:3000
 IAM_API_URL=https://localhost/iam
+DASHBOARD_IAM_SIGNING_KEY=
 PAYMENT_API_URL=https://localhost/payment
 ```
 
@@ -50,7 +52,14 @@ Alias lama `/modules/...` dan `/features/...`, termasuk prefix locale, tetap dia
 
 ## Autentikasi dan state
 
-NextAuth Credentials memanggil IAM login. Backend token tetap dalam encrypted HTTP-only cookie dan tidak dikirim dalam session JSON browser. Session/profile server dideduplikasi hanya per request. Backend expiry tetap enforced; tidak ada refresh-token contract. Challenge 2FA ditolak sampai UI challenge tersedia. Logout menghapus session frontend, bukan revocation session IAM. NextAuth v5 masih dipin ke beta.30 dan perlu evaluasi sebelum produksi.
+NextAuth Credentials memanggil IAM login. Backend token tetap dalam encrypted HTTP-only cookie dan tidak dikirim dalam session JSON browser. Session/profile server dideduplikasi hanya per request. Backend expiry tetap enforced; tidak ada refresh-token contract. Challenge 2FA ditolak sampai UI challenge tersedia. Logout dashboard mencabut sesi IAM saat ini sebelum menghapus cookie. NextAuth v5 masih dipin ke beta.30 dan perlu evaluasi sebelum produksi.
+
+### Proteksi request dashboard ke IAM
+
+1. Buat key khusus dengan `openssl rand -hex 32`. Simpan nilai yang sama sebagai `DASHBOARD_IAM_SIGNING_KEY` di `.env.local` frontend dan `.env` repo backend (atau secret manager masing-masing). Jangan gunakan prefix `NEXT_PUBLIC_`, `AUTH_SECRET`, atau JWT signing key sebagai pengganti. Set `AUTH_URL` ke origin HTTPS dashboard yang benar di production.
+2. Roll out IAM dan gateway bersama frontend. Traefik hanya merutekan `/iam/api/v1/dashboard/…` untuk IAM dashboard dan menghapus `/iam`; IAM memverifikasi target `/api/v1/dashboard/…` termasuk query asli. Jangan publikasikan rute IAM lama di gateway dashboard atau mengubah path/query setelah ditandatangani. Klien internal yang memakai rute lama harus login ulang ke rute internal; token dashboard tidak berlaku di rute HTTP lama, dan sebaliknya. Sesi/JWT sebelum migrasi perlu login ulang.
+3. Browser mengambil token CSRF dari `GET /api/iam/csrf` dan mengirimkannya sebagai `X-CSRF-Token` pada mutasi Merchant dan logout. BFF memeriksa origin dan ikatan token ke sesi. Auth.js tetap menangani CSRF untuk login. IAM memverifikasi HMAC berdasarkan RFC 9421 dan `Content-Digest` RFC 9530, serta klaim nonce atomik di satu Redis bersama. Signature berlaku 60 detik; sinkronkan jam host. Gunakan Redis `noeviction` dan pantau kapasitas; jangan gunakan ulang key yang sama setelah kehilangan data nonce tanpa menunggu signature lama kedaluwarsa. Tidak ada fallback unsigned pada rute dashboard. Putar key dengan rollout terkoordinasi karena profil saat ini hanya menerima satu key.
+4. IAM mengambil `sid` dari JWT tervalidasi dan memeriksa sesi aktif pada HTTP IAM dan RPC validasi token IAM. Logout-all dan force logout menghapus sesi pengguna. Jaminan ini tidak memperluas signing/revocation ke layanan yang masih memvalidasi JWT sendiri, seperti Payment. Wallet dan Ledger tetap mock; tidak ada write Accounting baru.
 
 React Query memiliki server-data/cache; satu QueryClient per mounted provider, bukan singleton antaruser. Login dan logout menghapus cache. Sidebar/topbar menerima safe profile dari query yang sama. Zustand hanya untuk UI, tidak menyimpan token atau API records.
 

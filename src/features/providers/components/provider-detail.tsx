@@ -1,17 +1,11 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { RecordSection } from '@/components/shared/record-section'
+import { RecordCard } from '@/components/shared/record-layout'
 import { SemanticStatus } from '@/components/shared/semantic-status'
 import { healthTone, type Provider, statusTone } from '../lib/model'
 
-export function ProviderDetail({
-  provider,
-  canViewCredentials,
-}: {
-  provider: Provider
-  canViewCredentials: boolean
-}) {
+export function ProviderDetail({ provider }: { provider: Provider }) {
   const t = useTranslations('providers')
   const sections = [
     {
@@ -35,7 +29,7 @@ export function ProviderDetail({
   ]
   return (
     <>
-      <RecordSection title={t('availability')}>
+      <RecordCard title={t('availability')}>
         <div className="flex flex-wrap gap-2">
           <SemanticStatus
             label={t(
@@ -65,20 +59,15 @@ export function ProviderDetail({
             {t(provider.local_check === 'valid' ? 'localValid' : 'localInvalid')}
           </p>
         )}
-      </RecordSection>
+      </RecordCard>
       {sections.map((section) => (
-        <RecordSection key={section.title} title={t(section.title)}>
-          <dl className="grid gap-4 sm:grid-cols-2">
-            {section.fields.map(([key, value]) => (
-              <div key={key}>
-                <dt className="text-xs text-muted-foreground">{t(String(key))}</dt>
-                <dd className="mt-1 wrap-anywhere text-sm">{value || t('notProvided')}</dd>
-              </div>
-            ))}
-          </dl>
-        </RecordSection>
+        <RecordCard
+          key={section.title}
+          title={t(section.title)}
+          fields={section.fields.map(([key, value]) => [t(String(key)), value || t('notProvided')])}
+        />
       ))}
-      <RecordSection title={t('channels')}>
+      <RecordCard title={t('channels')}>
         <ul className="space-y-2 text-sm">
           {provider.channels.length ? (
             provider.channels.map((channel) => (
@@ -91,20 +80,8 @@ export function ProviderDetail({
             <li>{t('notProvided')}</li>
           )}
         </ul>
-      </RecordSection>
-      {canViewCredentials && (
-        <RecordSection title={t('credentialMetadata')}>
-          <p className="mb-3 text-xs text-muted-foreground">{t('credentialSafe')}</p>
-          <ul className="space-y-2 font-mono text-xs">
-            {provider.credential_keys.length ? (
-              provider.credential_keys.map((key) => <li key={key}>{key}: ***</li>)
-            ) : (
-              <li>{t('notProvided')}</li>
-            )}
-          </ul>
-        </RecordSection>
-      )}
-      <RecordSection title={t('activity')}>
+      </RecordCard>
+      <RecordCard title={t('activity')}>
         <ul className="space-y-3 text-sm">
           {provider.history.length ? (
             provider.history.toReversed().map((item) => (
@@ -117,7 +94,7 @@ export function ProviderDetail({
             <li className="text-muted-foreground">{t('emptyActivity')}</li>
           )}
         </ul>
-      </RecordSection>
+      </RecordCard>
     </>
   )
 }

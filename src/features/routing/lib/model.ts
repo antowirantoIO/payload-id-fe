@@ -93,8 +93,7 @@ export function validateRoutingInput(input: RoutingInput) {
   return routingInputSchema.safeParse(input)
 }
 
-export function saveRouting(rows: RoutingRecord[], input: RoutingInput, id?: string) {
-  const parsed = routingInputSchema.parse(input)
+function assertUnique(rows: RoutingRecord[], parsed: RoutingInput, id?: string) {
   if (
     rows.some(
       (row) =>
@@ -105,6 +104,11 @@ export function saveRouting(rows: RoutingRecord[], input: RoutingInput, id?: str
     )
   )
     throw new Error('duplicate')
+}
+
+export function saveRouting(rows: RoutingRecord[], input: RoutingInput, id?: string) {
+  const parsed = routingInputSchema.parse(input)
+  assertUnique(rows, parsed, id)
   const at = new Date().toISOString()
   const saved = routingRecordSchema.parse({
     ...parsed,
@@ -124,5 +128,7 @@ export function deleteRouting(rows: RoutingRecord[], id: string) {
   return rows.filter((row) => row.id !== id)
 }
 export function restoreRouting(rows: RoutingRecord[], row: RoutingRecord) {
-  return rows.some((item) => item.id === row.id) ? rows : [row, ...rows]
+  if (rows.some((item) => item.id === row.id)) return rows
+  assertUnique(rows, row)
+  return [{ ...row, updated: new Date().toISOString() }, ...rows]
 }

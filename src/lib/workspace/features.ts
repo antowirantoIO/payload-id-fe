@@ -52,7 +52,7 @@ export const features: readonly Feature[] = [
     label: 'featureMerchants',
     group: 'businessGroup',
     workspaces: ['platform', 'reseller'],
-    modules: ['iam/merchants', 'payment/dashboards'],
+    modules: ['iam/merchants', 'payment/dashboards', 'accounting/schedules'],
   },
   {
     slug: 'resellers',
@@ -91,7 +91,7 @@ export const features: readonly Feature[] = [
     label: 'featureSettlements',
     group: 'financeGroup',
     workspaces: all,
-    modules: ['accounting/settlements', 'accounting/schedules', 'accounting/reseller'],
+    modules: ['accounting/settlements', 'accounting/reseller'],
   },
   {
     slug: 'reconciliation',
@@ -178,8 +178,10 @@ const sidebarSubfeatures: Record<string, readonly string[]> = {
   payouts: ['payment/payouts', 'payment/batches'],
   partners: ['provider/providers', 'provider/channels', 'provider/routing'],
   balances: ['accounting/wallets', 'accounting/ledger', 'accounting/withdrawals'],
-  settlements: ['accounting/settlements', 'accounting/schedules', 'accounting/reseller'],
+  settlements: ['accounting/settlements', 'accounting/reseller'],
   reconciliation: ['accounting/reconciliation', 'accounting/disputes'],
+  pricing: ['accounting/fees', 'provider/fees'],
+  reports: ['accounting/reports', 'accounting/financial', 'accounting/exports'],
   integrations: ['iam/credentials', 'open/webhooks', 'open/logs', 'payment/sandbox'],
   access: ['iam/users', 'iam/roles', 'iam/security'],
 }
@@ -210,12 +212,30 @@ export function featureNavigation(profile: WorkspaceProfile | undefined) {
           .map((feature) => {
             const children = contractsForFeature(profile, feature)
               .filter((contract) => sidebarSubfeatures[feature.slug]?.includes(contract.path))
-              .map((contract) => ({ href: productPath(contract.path), label: contract.label }))
+              .flatMap((contract) => {
+                if (contract.path === 'accounting/fees') {
+                  return [
+                    { href: productPath(contract.path), label: 'pricingFeeRules' },
+                    { href: '/pricing/markups', label: 'pricingTenantMarkups' },
+                  ]
+                }
+                if (contract.path === 'accounting/reports') {
+                  return [
+                    { href: productPath(contract.path), label: 'operationalReports' },
+                    { href: '/reports/schedules', label: 'reportSchedules' },
+                  ]
+                }
+                return [{ href: productPath(contract.path), label: contract.label }]
+              })
             return {
               href: `/${feature.slug}`,
               label: feature.label,
               key: feature.slug,
-              children: children.length > 1 ? children : [],
+              // These workspaces use the sidebar even with one permitted section.
+              children:
+                children.length > 1 || ['pricing', 'reports'].includes(feature.slug)
+                  ? children
+                  : [],
             }
           }),
       }))

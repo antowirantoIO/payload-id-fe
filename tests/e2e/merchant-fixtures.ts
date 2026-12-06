@@ -7,33 +7,43 @@ import type {
 import { makeMerchants, tenants } from '../../src/features/merchants/lib/model'
 
 /** Mock only the merchant BFF contract; sign-in and the workspace shell stay real. */
-export async function mockMerchantApi(page: Page) {
+export async function mockMerchantApi(page: Page, { uuidIds = false } = {}) {
+  const demoId = (index: number) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`
   const options = tenants.map((name, index) => ({
-    id: `demo-tenant-${index}`,
+    id: uuidIds ? demoId(index + 100) : `demo-tenant-${index}`,
     code: `T${index}`,
     name,
     type: 'PLATFORM',
     status: 'ACTIVE',
   }))
   const records = new Map<string, MerchantRecord>(
-    makeMerchants().map((merchant, index) => [
-      merchant.id,
-      {
-        ...merchant,
-        tenant: options[index % options.length],
-        business_type: 'PT',
-        tier: 'BRONZE',
-        settlement_mode: 'BANK',
-        ip_whitelist: [],
-      },
-    ]),
+    makeMerchants().map((merchant, index) => {
+      const id = uuidIds ? demoId(index + 1) : merchant.id
+      return [
+        id,
+        {
+          ...merchant,
+          id,
+          tenant: options[index % options.length],
+          business_type: 'PT',
+          tier: 'BRONZE',
+          settlement_mode: 'BANK',
+          ip_whitelist: [],
+        },
+      ]
+    }),
   )
   const activity = new Map<string, AuditEntry[]>()
+  const csrfToken = 'mock-merchant-csrf'
+  await page.route('**/api/iam/csrf', (route) => route.fulfill({ json: { token: csrfToken } }))
   await page.route('**/api/iam/tenants', (route) => route.fulfill({ json: options }))
   await page.route(/\/api\/iam\/merchants(?:[/?]|$)/, async (route) => {
     const request = route.request()
     const [, , , , id, action] = new URL(request.url()).pathname.split('/')
     const method = request.method()
+    if (method !== 'GET' && request.headers()['x-csrf-token'] !== csrfToken) {
+      return route.fulfill({ status: 403, json: { code: 'CSRF_INVALID' } })
+    }
     if (!id && method === 'GET') {
       return route.fulfill({
         json: {
@@ -104,4 +114,5 @@ export async function mockMerchantApi(page: Page) {
     }
     return route.fulfill({ status: 405, json: {} })
   })
+  return [...records.values()]
 }

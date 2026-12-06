@@ -1,7 +1,7 @@
 'use client'
 
 import type { Table } from '@tanstack/react-table'
-import { SearchIcon, XIcon } from 'lucide-react'
+import { RotateCcwIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { DataTableViewOptions } from '@/components/shared/data-table'
 import {
@@ -70,12 +70,12 @@ export function WorkspaceToolbar<TData>({
   })
   return (
     <div className="@container min-w-0">
-      <div className="grid min-w-0 gap-2 @min-[1080px]:grid-cols-[minmax(0,1fr)_minmax(20rem,28%)]">
+      <div className="grid min-w-0 gap-2.5">
         <div
           data-slot="workspace-search-tools"
-          className="flex min-w-0 items-center gap-1.5 sm:gap-2 @min-[1080px]:col-start-2 @min-[1080px]:row-start-1 @min-[1080px]:self-start"
+          className="flex min-w-0 items-center gap-1.5 sm:gap-2"
         >
-          <div className="relative min-w-0 flex-1">
+          <div className="relative min-w-0 flex-1 @min-[640px]:mr-auto @min-[640px]:max-w-md">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               aria-label={searchLabel ?? t('search')}
@@ -140,116 +140,139 @@ export function WorkspaceToolbar<TData>({
             workspace
           />
         </div>
-        <div
-          data-slot="workspace-quick-filters"
-          className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2 @min-[1080px]:col-start-1 @min-[1080px]:row-start-1"
+        <fieldset
+          aria-label={t('filters')}
+          className="flex min-w-0 flex-wrap items-start justify-between gap-2 border-t border-border/60 pt-2.5"
         >
-          {scope && (
-            <Select<RecordScope>
-              value={scope.value}
-              onValueChange={(value) => {
-                if (value) scope.onChange(value)
-              }}
-            >
-              <SelectTrigger
-                aria-label={t('recordScope')}
-                className="h-[38px] w-auto max-w-full rounded-full bg-card text-sm"
-              >
-                <SelectValue>
-                  {scope.value === 'current' ? t('currentRecords') : t('archivedRecords')}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="current">{t('currentRecords')}</SelectItem>
-                <SelectItem value="archived">{t('archivedRecords')}</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-          {fields
-            .filter(({ id, type }) => type === 'date' && (id === 'created_at' || id === 'paid_at'))
-            .map(({ id, label }) => (
-              <PeriodFilter key={id} field={id} label={label} filter={filter} onFilter={onFilter} />
-            ))}
-          {quickFields.map((field) => {
-            const config = fields.find((item) => item.id === field)
-            if (config?.type !== 'enum') return null
-            const current = filter.conditions.find((item) => item.id === `quick-${field}`)
-            const value = Array.isArray(current?.value) ? String(current.value[0]) : 'all'
-            return (
-              <Select
-                key={field}
-                value={value}
-                onValueChange={(next) => {
-                  if (!next) return
-                  const conditions = filter.conditions.filter(
-                    (item) => item.id !== `quick-${field}`,
-                  )
-                  onFilter({
-                    ...filter,
-                    conditions:
-                      next === 'all'
-                        ? conditions
-                        : [
-                            ...conditions,
-                            { id: `quick-${field}`, field, operator: 'in', value: [next] },
-                          ],
-                  })
+          <div
+            data-slot="workspace-quick-filters"
+            className="grid w-full min-w-0 grid-cols-2 gap-1.5 @min-[480px]:flex @min-[480px]:w-auto @min-[480px]:flex-wrap @min-[480px]:items-center sm:gap-2"
+          >
+            {scope && (
+              <Select<RecordScope>
+                value={scope.value}
+                onValueChange={(value) => {
+                  if (value) scope.onChange(value)
                 }}
               >
                 <SelectTrigger
-                  aria-label={config.label}
-                  className="h-[38px] w-auto max-w-full rounded-full bg-card text-sm"
+                  aria-label={t('recordScope')}
+                  className="h-[38px] w-full max-w-full rounded-full bg-card text-sm @min-[480px]:w-auto"
                 >
                   <SelectValue>
-                    {value === 'all'
-                      ? config.label
-                      : config.options.find((item) => item.value === value)?.label}
+                    {scope.value === 'current' ? t('currentRecords') : t('archivedRecords')}
                   </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t('all')}</SelectItem>
-                  {config.options.map((option) => (
-                    <SelectItem key={option.value} value={option.value}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="current">{t('currentRecords')}</SelectItem>
+                  <SelectItem value="archived">{t('archivedRecords')}</SelectItem>
                 </SelectContent>
               </Select>
-            )
-          })}
-          <FilterBuilder
-            value={{
-              ...filter,
-              conditions: filter.conditions.filter((item) => !item.id.startsWith('quick-')),
-            }}
-            onChange={(next) =>
-              onFilter({
-                ...next,
-                conditions: [
-                  ...filter.conditions.filter((item) => item.id.startsWith('quick-')),
-                  ...next.conditions,
-                ],
-              })
-            }
-            fieldsConfig={fields}
-            triggerLabel={t('moreFiltersLabel')}
-            workspace
-          />
-          {(filter.conditions.length > 0 || search || scope?.value === 'archived') && (
-            <Button
-              variant="ghost"
-              size="toolbar"
-              shape="pill"
-              className="h-[38px]"
-              onClick={onReset}
-            >
-              {t('reset')}
-            </Button>
-          )}
-        </div>
+            )}
+            {fields
+              .filter(
+                ({ id, type }) =>
+                  type === 'date' &&
+                  (id === 'created_at' || id === 'paid_at' || quickFields.includes(id)),
+              )
+              .map(({ id, label }) => (
+                <PeriodFilter
+                  key={id}
+                  field={id}
+                  label={label}
+                  filter={filter}
+                  onFilter={onFilter}
+                />
+              ))}
+            {quickFields.map((field) => {
+              const config = fields.find((item) => item.id === field)
+              if (config?.type !== 'enum') return null
+              const current = filter.conditions.find((item) => item.id === `quick-${field}`)
+              const value = Array.isArray(current?.value) ? String(current.value[0]) : 'all'
+              return (
+                <Select
+                  key={field}
+                  value={value}
+                  onValueChange={(next) => {
+                    if (!next) return
+                    const conditions = filter.conditions.filter(
+                      (item) => item.id !== `quick-${field}`,
+                    )
+                    onFilter({
+                      ...filter,
+                      conditions:
+                        next === 'all'
+                          ? conditions
+                          : [
+                              ...conditions,
+                              { id: `quick-${field}`, field, operator: 'in', value: [next] },
+                            ],
+                    })
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label={config.label}
+                    className="h-[38px] w-full max-w-full rounded-full bg-card text-sm @min-[480px]:w-auto"
+                  >
+                    <SelectValue>
+                      {value === 'all'
+                        ? config.label
+                        : config.options.find((item) => item.value === value)?.label}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('all')}</SelectItem>
+                    {config.options.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )
+            })}
+          </div>
+          <div
+            data-slot="workspace-filter-actions"
+            className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2"
+          >
+            <FilterBuilder
+              value={{
+                ...filter,
+                conditions: filter.conditions.filter((item) => !item.id.startsWith('quick-')),
+              }}
+              onChange={(next) =>
+                onFilter({
+                  ...next,
+                  conditions: [
+                    ...filter.conditions.filter((item) => item.id.startsWith('quick-')),
+                    ...next.conditions,
+                  ],
+                })
+              }
+              fieldsConfig={fields}
+              triggerLabel={t('moreFiltersLabel')}
+              workspace
+            />
+            {(filter.conditions.length > 0 || search || scope?.value === 'archived') && (
+              <Button
+                variant="ghost"
+                size="toolbar"
+                shape="pill"
+                className="h-[38px] text-muted-foreground"
+                onClick={onReset}
+              >
+                <RotateCcwIcon aria-hidden="true" /> {t('reset')}
+              </Button>
+            )}
+          </div>
+        </fieldset>
       </div>
       {filter.conditions.length > 0 && (
-        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 px-0.5">
+        <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg bg-muted/45 px-2.5 py-2">
+          <span className="shrink-0 text-xs font-medium text-muted-foreground">
+            {t('activeFilters')}
+          </span>
           <FilterChips value={filter} onChange={onFilter} fieldsConfig={fields} />
         </div>
       )}

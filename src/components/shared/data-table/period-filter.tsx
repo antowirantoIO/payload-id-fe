@@ -23,6 +23,8 @@ export function PeriodFilter({
     <WorkspaceDatePicker
       label={label}
       pill
+      compactLabel
+      triggerClassName="w-full justify-start @min-[480px]:w-auto"
       value={Array.isArray(value) ? [String(value[0] ?? ''), String(value[1] ?? '')] : undefined}
       onChange={(range) => {
         const conditions = filter.conditions.filter((condition) => !matches(condition))

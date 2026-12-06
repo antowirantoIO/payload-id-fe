@@ -37,6 +37,9 @@ describe('explicit product routes', () => {
       expect(source, feature.slug).toBeDefined()
       if (feature.slug === 'merchants') {
         expect(source).toContain("requireCapability(locale, 'iam/merchants')")
+      } else if (feature.slug === 'pricing' || feature.slug === 'reports') {
+        const layout = readFileSync(join(root, `(workspace)/${feature.slug}/layout.tsx`), 'utf8')
+        expect(layout).toContain(`requireFeature(locale, '${feature.slug}')`)
       } else {
         expect(source).toMatch(
           new RegExp(
@@ -84,7 +87,17 @@ describe('explicit product routes', () => {
           expect(pages.has(item.href), item.href).toBe(true)
           for (const child of item.children) {
             expect(pages.has(child.href), child.href).toBe(true)
-            expect(Object.values(productPaths)).toContain(child.href)
+            if (child.href === '/pricing/markups') {
+              expect(pages.get(child.href)).toContain(
+                "requireCapability((await params).locale, 'accounting/fees')",
+              )
+            } else if (child.href === '/reports/schedules') {
+              expect(pages.get(child.href)).toContain(
+                "requireCapability((await params).locale, 'accounting/reports')",
+              )
+            } else {
+              expect(Object.values(productPaths)).toContain(child.href)
+            }
           }
           if (item.href === '/dashboard') continue
           const feature = features.find((entry) => entry.slug === item.key)

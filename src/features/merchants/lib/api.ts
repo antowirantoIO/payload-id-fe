@@ -1,3 +1,4 @@
+import { fetchCsrf } from '@/lib/auth/csrf-client'
 import {
   type AuditEntry,
   auditListSchema,
@@ -20,11 +21,18 @@ export class MerchantApiError extends Error {
 }
 
 async function request(path: string, init?: RequestInit) {
+  const headers = new Headers(init?.headers)
+  headers.set('Content-Type', 'application/json')
+  if (init?.method && !['GET', 'HEAD'].includes(init.method)) {
+    const csrf = await fetchCsrf()
+    if (!csrf.token) throw new MerchantApiError(csrf.status === 200 ? 502 : csrf.status, csrf.code)
+    headers.set('X-CSRF-Token', csrf.token)
+  }
   const response = await fetch(path, {
     ...init,
     credentials: 'same-origin',
     cache: 'no-store',
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
+    headers,
   })
   const body = await response.json().catch(() => ({}))
   if (!response.ok) {
@@ -40,9 +48,7 @@ export async function listMerchants(query: MerchantListQuery = {}) {
   if (query.status) params.set('status', query.status)
   if (query.tier) params.set('tier', query.tier)
   if (query.search) params.set('search', query.search)
-  return merchantListSchema.parse(
-    await request(`/api/iam/merchants?${params.toString()}`),
-  )
+  return merchantListSchema.parse(await request(`/api/iam/merchants?${params.toString()}`))
 }
 
 export async function getMerchant(id: string): Promise<MerchantRecord> {

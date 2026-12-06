@@ -1,29 +1,39 @@
 'use client'
 
 import type { ColumnDef } from '@tanstack/react-table'
-import { ArrowLeft, ArrowRight, Check, Copy, Settings2 } from 'lucide-react'
+import { ArrowRight, Check, Copy, Settings2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { WorkspaceHeader } from '@/components/shared/dashboard/workspace-header'
-import { DataTable } from '@/components/shared/data-table'
+import { RecordTable } from '@/components/shared/data-table/record-table'
 import {
   RecordCard,
   RecordFields,
   RecordLayout,
   RecordSummary,
+  RecordSummaryHero,
 } from '@/components/shared/record-layout'
+import { RecordPageHeader } from '@/components/shared/record-page-header'
 import { SemanticStatus, type StatusTone } from '@/components/shared/semantic-status'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { MerchantSchedules, ScheduleProvider } from '@/features/settlement-schedules/client'
 import { Link } from '@/i18n/navigation'
 import { toMerchant, useMerchant, useMerchantActivity } from '../hooks/use-merchants'
 import { type MerchantStatus, transitions } from '../lib/model'
+import { type MerchantScheduleAccess, merchantScheduleContext } from '../lib/schedule-context'
 import { MerchantNotFound } from './merchant-not-found'
 import { MerchantStatusDialog } from './merchant-status-dialog'
 
-type Activity = { id: string; at: string; message: string }
+type Activity = { id: string; created_at: string; message: string }
 
-export function MerchantDetailPage({ merchantId }: { merchantId: string }) {
+export function MerchantDetailPage({
+  merchantId,
+  scheduleAccess,
+}: {
+  merchantId: string
+  scheduleAccess?: MerchantScheduleAccess
+}) {
   const t = useTranslations('merchants')
+  const scheduleText = useTranslations('settlementSchedules')
   const locale = useLocale()
   const merchantQuery = useMerchant(merchantId)
   const activityQuery = useMerchantActivity(merchantId)
@@ -33,6 +43,10 @@ export function MerchantDetailPage({ merchantId }: { merchantId: string }) {
   if (merchantQuery.isPending)
     return <p className="text-sm text-muted-foreground">{t('loading')}</p>
   if (!merchant) return <MerchantNotFound />
+  const schedules =
+    !merchantQuery.isError && merchantQuery.data?.id === merchantId
+      ? merchantScheduleContext(merchantQuery.data, scheduleAccess)
+      : undefined
 
   const formatter = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
@@ -51,9 +65,9 @@ export function MerchantDetailPage({ merchantId }: { merchantId: string }) {
           : 'neutral'
   const activityColumns: ColumnDef<Activity>[] = [
     {
-      accessorKey: 'at',
+      accessorKey: 'created_at',
       header: t('fields.time'),
-      cell: ({ row }) => formatter.format(new Date(row.original.at)),
+      cell: ({ row }) => formatter.format(new Date(row.original.created_at)),
     },
     {
       accessorKey: 'message',
@@ -66,49 +80,42 @@ export function MerchantDetailPage({ merchantId }: { merchantId: string }) {
 
   return (
     <div className="min-w-0 space-y-6">
-      <WorkspaceHeader
+      <RecordPageHeader
         title={t('detail.title')}
         description={t('detail.subtitle')}
-        breadcrumb={[{ href: '/merchants', label: t('title') }, { label: t('detail.breadcrumb') }]}
+        breadcrumbLabel={t('detail.breadcrumb')}
+        list={t('title')}
+        href="/merchants"
+        back={t('backToMerchants')}
         actions={
-          <>
-            <Link
-              href="/merchants"
-              className={buttonVariants({ variant: 'secondary', size: 'toolbar' })}
-            >
-              <ArrowLeft aria-hidden="true" />
-              {t('backToMerchants')}
-            </Link>
-            <Link
-              href={`/merchants/${merchant.id}/edit`}
-              className={buttonVariants({ size: 'toolbar' })}
-            >
-              <Settings2 aria-hidden="true" />
-              {t('editMerchant')}
-            </Link>
-          </>
+          <Link
+            href={`/merchants/${merchant.id}/edit`}
+            className={buttonVariants({ size: 'toolbar' })}
+          >
+            <Settings2 aria-hidden="true" />
+            {t('editMerchant')}
+          </Link>
         }
       />
       <RecordLayout
         summary={
           <>
             <RecordSummary title={t('detail.recordSummary')} context={environment}>
-              <div className="border-b pb-4">
-                <p className="text-xs text-muted-foreground">{t('detail.recordLabel')}</p>
-                <div className="mt-1 flex flex-wrap items-start justify-between gap-2">
-                  <h3 className="min-w-0 text-lg font-semibold wrap-anywhere">{merchant.name}</h3>
+              <RecordSummaryHero
+                label={t('detail.recordLabel')}
+                value={merchant.name}
+                valueAsHeading
+                description={merchant.legal_name || empty}
+                status={
                   <SemanticStatus label={t(`statuses.${merchant.status}`)} tone={statusTone} />
-                </div>
-                <p className="text-xs text-muted-foreground wrap-anywhere">
-                  {merchant.legal_name || empty}
-                </p>
-              </div>
+                }
+              />
               <RecordFields
                 summary
                 fields={[
                   [
                     t('fields.code'),
-                    <span className="inline-flex max-w-full items-center gap-1">
+                    <span key="code" className="inline-flex max-w-full items-center gap-1">
                       <span className="min-w-0 font-mono wrap-anywhere">{merchant.code}</span>
                       <Button
                         variant="ghost"
@@ -189,6 +196,16 @@ export function MerchantDetailPage({ merchantId }: { merchantId: string }) {
         <RecordCard
           title={t('detail.settlementSettings')}
           description={t('detail.settlementDescription')}
+          actions={
+            schedules && (
+              <a
+                href="#settlement-schedules"
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              >
+                {scheduleText('viewSchedules')}
+              </a>
+            )
+          }
           fields={[
             [t('fields.settlement_mode'), merchant.settlement_mode || empty],
             [t('fields.settlement_schedule'), merchant.settlement_schedule || empty],
@@ -204,19 +221,27 @@ export function MerchantDetailPage({ merchantId }: { merchantId: string }) {
             [t('fields.ip_whitelist'), merchant.ip_whitelist || empty],
           ]}
         />
-        <RecordCard title={t('detailTabs.activity')} description={t('detail.activityDescription')}>
-          <DataTable
-            columns={activityColumns}
-            data={(activityQuery.data ?? []).map((entry) => ({
-              id: entry.id,
-              at: entry.created_at,
-              message: `${entry.action}${entry.user ? ` — ${entry.user.name}` : ''}`,
-            }))}
-            getRowId={(row) => row.id}
-            emptyMessage={t('noActivity')}
-          />
-        </RecordCard>
       </RecordLayout>
+      {schedules && (
+        <ScheduleProvider key={schedules.scope} {...schedules}>
+          <MerchantSchedules />
+        </ScheduleProvider>
+      )}
+      <RecordTable
+        key={merchantId}
+        title={t('detailTabs.activity')}
+        description={t('detail.activityDescription')}
+        sortBy="created_at"
+        isLoading={activityQuery.isPending}
+        columns={activityColumns}
+        data={(activityQuery.data ?? []).map((entry) => ({
+          id: entry.id,
+          created_at: entry.created_at,
+          message: `${entry.action}${entry.user ? ` — ${entry.user.name}` : ''}`,
+        }))}
+        getRowId={(row) => row.id}
+        emptyMessage={t('noActivity')}
+      />
       {target && (
         <MerchantStatusDialog
           ids={[merchant.id]}

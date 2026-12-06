@@ -35,7 +35,7 @@ export function FilterConditionRow({
   const operators = OPERATORS_BY_TYPE[field.type]
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-1.5 @min-[580px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.55fr)_auto] @min-[580px]:items-center">
       <Select
         value={field.id}
         onValueChange={(value) => {
@@ -51,7 +51,7 @@ export function FilterConditionRow({
           })
         }}
       >
-        <SelectTrigger aria-label={t('filterField')} size="sm" className="h-9 w-[160px] text-xs">
+        <SelectTrigger aria-label={t('filterField')} size="sm" className="w-full text-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -76,7 +76,7 @@ export function FilterConditionRow({
           })
         }
       >
-        <SelectTrigger aria-label={t('filterOperator')} size="sm" className="h-9 w-[150px] text-xs">
+        <SelectTrigger aria-label={t('filterOperator')} size="sm" className="w-full text-xs">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -88,18 +88,20 @@ export function FilterConditionRow({
         </SelectContent>
       </Select>
 
-      <FilterValueInput
-        field={field}
-        operator={condition.operator}
-        value={condition.value}
-        onChange={(value) => onChange({ ...condition, value })}
-      />
+      <div className="col-span-full min-w-0 empty:hidden @min-[580px]:col-span-1 @min-[580px]:col-start-3 @min-[580px]:row-start-1 [&>input]:w-full">
+        <FilterValueInput
+          field={field}
+          operator={condition.operator}
+          value={condition.value}
+          onChange={(value) => onChange({ ...condition, value })}
+        />
+      </div>
 
       <Button
         variant="ghost"
         size="icon-sm"
         onClick={onRemove}
-        className="text-muted-foreground hover:text-destructive ml-auto h-8 w-8"
+        className="text-muted-foreground hover:text-destructive col-start-3 row-start-1 size-8 @min-[580px]:col-start-4"
         aria-label={t('removeCondition')}
       >
         <TrashIcon className="size-3.5" />

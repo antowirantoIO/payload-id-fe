@@ -42,19 +42,27 @@ export function RecordFields({
 export function RecordCard({
   title,
   description,
+  actions,
   fields,
   children,
 }: {
   title: string
   description?: string
+  actions?: ReactNode
   fields?: RecordField[]
   children?: ReactNode
 }) {
   return (
-    <section className="min-w-0 rounded-[20px] border bg-card text-card-foreground">
-      <header className="border-b px-5 py-4 sm:px-6">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
+    <section
+      aria-label={title}
+      className="min-w-0 rounded-[20px] border bg-card text-card-foreground"
+    >
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b px-5 py-4 sm:px-6">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">{title}</h2>
+          {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
+        </div>
+        {actions}
       </header>
       <div className="px-5 py-4 sm:px-6">
         {fields && <RecordFields fields={fields} />}
@@ -86,5 +94,31 @@ export function RecordSummary({
       </div>
       <div className="space-y-4 rounded-t-[14px] bg-card p-5 text-card-foreground">{children}</div>
     </aside>
+  )
+}
+
+export function RecordSummaryHero({
+  label,
+  value,
+  status,
+  description,
+  valueAsHeading = false,
+}: {
+  label: string
+  value: ReactNode
+  status?: ReactNode
+  description?: ReactNode
+  valueAsHeading?: boolean
+}) {
+  const Value = valueAsHeading ? 'h3' : 'p'
+  return (
+    <div className="border-b pb-4">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+        <Value className="min-w-0 text-2xl font-semibold wrap-anywhere tabular-nums">{value}</Value>
+        {status}
+      </div>
+      {description && <p className="text-xs text-muted-foreground wrap-anywhere">{description}</p>}
+    </div>
   )
 }

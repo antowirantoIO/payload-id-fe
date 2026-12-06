@@ -4,6 +4,8 @@ import { mockMerchantApi } from './merchant-fixtures'
 async function expectToolbarLayout(page: Page, wide: boolean) {
   const searchTools = page.locator('[data-slot="workspace-search-tools"]')
   const filters = page.locator('[data-slot="workspace-quick-filters"]')
+  const actions = page.locator('[data-slot="workspace-filter-actions"]')
+  const advanced = actions.getByRole('button', { name: 'Advanced filters', exact: true })
   const search = searchTools.getByRole('textbox', { name: /^Search/ })
   const sort = searchTools.getByRole('combobox', { name: 'Sort by', exact: true })
   const view = searchTools.getByRole('button', { name: 'View', exact: true })
@@ -17,7 +19,7 @@ async function expectToolbarLayout(page: Page, wide: boolean) {
     view,
     filters.getByRole('combobox', { name: 'Status', exact: true }),
     filters.getByRole('button', { name: /^Created date:/ }),
-    filters.getByRole('button', { name: 'Advanced filters', exact: true }),
+    advanced,
   ]) {
     await expect(control).toHaveCSS('font-family', fontFamily)
     await expect(control).toHaveCSS('font-size', '13px')
@@ -25,22 +27,21 @@ async function expectToolbarLayout(page: Page, wide: boolean) {
   }
   const box = (locator: typeof search) =>
     locator.evaluate((node) => node.getBoundingClientRect().toJSON())
-  const [input, sortButton, viewButton, filterRow] = await Promise.all([
+  const [input, sortButton, viewButton, filterRow, actionRow] = await Promise.all([
     box(search),
     box(sort),
     box(view),
     box(filters),
+    box(actions),
   ])
   expect(Math.abs(input.top - sortButton.top)).toBeLessThan(1)
   expect(Math.abs(input.top - viewButton.top)).toBeLessThan(1)
   expect(input.right).toBeLessThan(sortButton.left)
   expect(sortButton.right).toBeLessThan(viewButton.left)
-  if (wide) {
-    expect(Math.abs(input.top - filterRow.top)).toBeLessThan(1)
-    expect(filterRow.right).toBeLessThan(input.left)
-  } else {
-    expect(filterRow.top).toBeGreaterThan(input.bottom)
-  }
+  expect(filterRow.top).toBeGreaterThan(input.bottom)
+  expect(Math.abs(input.left - filterRow.left)).toBeLessThan(1)
+  if (wide) expect(actionRow.left).toBeGreaterThan(filterRow.right)
+  if (page.viewportSize()!.width <= 390) expect(actionRow.top).toBeGreaterThan(filterRow.bottom)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   )

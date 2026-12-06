@@ -88,3 +88,23 @@ it('does not manufacture overview children or single-child accordions', () => {
   )
   expect(oneCapability.find((item) => item.href === '/payment-links')).toBeUndefined()
 })
+
+it('groups pricing work areas in the sidebar without exposing unauthorized links', () => {
+  const pricingMenu = (permissions: string[], tenant_type = 'PLATFORM') =>
+    featureNavigation({ ...profile, permissions, tenant_type })
+      .flatMap(({ items }) => items)
+      .find(({ key }) => key === 'pricing')
+  expect(pricingMenu(['fee.read', 'fee.view'])?.children.map(({ href }) => href)).toEqual([
+    '/pricing/rules',
+    '/pricing/markups',
+    '/pricing/provider-fees',
+  ])
+  expect(
+    pricingMenu(['fee.read', 'fee.view'], 'RESELLER')?.children.map(({ href }) => href),
+  ).toEqual(['/pricing/rules', '/pricing/markups'])
+  expect(pricingMenu(['fee.view'])).toMatchObject({
+    href: '/pricing',
+    children: [{ href: '/pricing/provider-fees' }],
+  })
+  expect(pricingMenu([])).toBeUndefined()
+})

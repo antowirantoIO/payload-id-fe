@@ -4,12 +4,12 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { useTranslations } from 'next-intl'
 import { DataTableColumnHeader } from '@/components/shared/data-table/data-table-column-header'
 import { selectColumn } from '@/components/shared/data-table/select-column'
+import { RecordDetailLink } from '@/components/shared/record-page-header'
 import { SemanticStatus } from '@/components/shared/semantic-status'
 import { healthTone, type Provider, providerHost, statusTone } from '../lib/model'
 
 export function buildProviderColumns(
   t: ReturnType<typeof useTranslations<'providers'>>,
-  inspect: (row: Provider) => void,
 ): ColumnDef<Provider>[] {
   const fields = ['code', 'name', 'base_url', 'status', 'health_status', 'updated_at'] as const
   const labels = {
@@ -32,13 +32,9 @@ export function buildProviderColumns(
       header: ({ column }) => <DataTableColumnHeader column={column} title={labels[key]} />,
       cell: ({ row }) =>
         key === 'code' ? (
-          <button
-            type="button"
-            onClick={() => inspect(row.original)}
-              className="min-h-7 font-mono text-xs text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          >
+          <RecordDetailLink href={`/partners/providers/${encodeURIComponent(row.original.id)}`}>
             {row.original.code}
-          </button>
+          </RecordDetailLink>
         ) : key === 'status' ? (
           <SemanticStatus
             label={t(

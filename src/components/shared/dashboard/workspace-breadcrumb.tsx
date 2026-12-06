@@ -34,7 +34,9 @@ export function WorkspaceBreadcrumb({
               {label}
             </Link>
           ) : (
-            <span aria-current="page">{label}</span>
+            <span aria-current="page" className="min-w-0 wrap-anywhere">
+              {label}
+            </span>
           )}
         </span>
       ))}

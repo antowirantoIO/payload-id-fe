@@ -21,6 +21,8 @@ Implementation belongs under `components`, `hooks`, `lib`, `schemas`, `queries` 
 - `src/components/layout`: one persistent WorkspaceShell with sidebar/topbar and UI-only icon mapping.
 - `src/components/shared`: controlled reusable composition. TableWorkspace does not own domain fetching, authorization or mutation rules. Generic table copy uses namespace `table`.
 
+Use `TableWorkspace` for page and dialog tables so columns, rows, scrolling, and pagination follow `/payments/transactions`. Use `ClientTableWorkspace` for client-side lists with the standard list toolbar. Use `RecordTable` for related records inside a detail card: retain column sorting and pagination, but do not mount the list search/filter toolbar or results band. Dialog previews also omit list controls.
+
 ## Routing and state lifetime
 
 Authenticated pages live under `src/app/[locale]/(workspace)`, which does not add a URL segment. The layout mounts chrome and checks the session. Each page still calls `requireSession`, `requireCapability`, or `resolveFeatureLanding` as appropriate; never rely on a persistent layout or hidden sidebar item as the only access check. Incomplete capabilities explicitly render `IntegrationPending` content.

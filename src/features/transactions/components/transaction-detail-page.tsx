@@ -1,18 +1,18 @@
 'use client'
 
-import { ArrowLeftIcon, BracesIcon, CopyIcon } from 'lucide-react'
+import { BracesIcon, CopyIcon } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { WorkspaceHeader } from '@/components/shared/dashboard/workspace-header'
 import {
   RecordCard,
   RecordFields,
   RecordLayout,
   RecordSummary,
+  RecordSummaryHero,
 } from '@/components/shared/record-layout'
+import { RecordPageHeader } from '@/components/shared/record-page-header'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Link } from '@/i18n/navigation'
 import type { Transaction } from '../contracts'
 import { transactionFormatters } from '../lib/format'
 import { TransactionStatus } from './transaction-status'
@@ -30,33 +30,18 @@ export function TransactionDetailPage({ transaction: row }: { transaction: Trans
 
   return (
     <div className="space-y-6">
-      <WorkspaceHeader
+      <RecordPageHeader
         title={t('detailTitle')}
         description={t('detailSubtitle')}
-        breadcrumb={[
-          { href: '/payments/transactions', label: t('title') },
-          { label: t('detailBreadcrumb') },
-        ]}
-        actions={
-          <Link
-            href="/payments/transactions"
-            className={buttonVariants({ variant: 'secondary', size: 'toolbar' })}
-          >
-            <ArrowLeftIcon aria-hidden="true" className="size-4" />
-            {t('backToTransactions')}
-          </Link>
-        }
+        breadcrumbLabel={t('detailBreadcrumb')}
+        list={t('title')}
+        href="/payments/transactions"
+        back={t('backToTransactions')}
       />
       <RecordLayout
         summary={
           <RecordSummary title={t('detailSummary')} context={t('previewLabel')}>
-            <div className="border-b pb-4">
-              <p className="text-xs text-muted-foreground">{t('amount')}</p>
-              <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-2xl font-semibold tabular-nums wrap-anywhere">{amount}</p>
-                {status}
-              </div>
-            </div>
+            <RecordSummaryHero label={t('amount')} value={amount} status={status} />
             <RecordFields
               summary
               fields={[

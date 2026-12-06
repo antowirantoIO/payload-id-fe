@@ -10,8 +10,9 @@ export const getServerSession = cache(auth)
 
 /** Shared by BFF handlers; returning null leaves HTTP error policy to the caller. */
 export async function getBackendSession(request: NextRequest) {
+  const cookieHeaders = new Headers({ cookie: request.headers.get('cookie') ?? '' })
   const token = await getToken({
-    req: request,
+    req: { headers: cookieHeaders },
     secret: process.env.AUTH_SECRET,
     secureCookie: new URL(process.env.AUTH_URL ?? request.url).protocol === 'https:',
   })

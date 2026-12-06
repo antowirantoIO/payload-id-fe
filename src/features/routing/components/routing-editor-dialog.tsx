@@ -36,7 +36,7 @@ export function RoutingEditorDialog({
   row?: RoutingRecord
   onClose: () => void
   canSave: boolean
-  onSaved: () => void
+  onSaved: (id: string) => void
 }) {
   const t = useTranslations('routing')
   const { save } = useRoutingDemo()
@@ -77,12 +77,17 @@ export function RoutingEditorDialog({
               default_expiry_minutes: value.default_expiry_minutes || undefined,
             })
             if (!parsed.success) {
-              setError('required')
+              setError(
+                parsed.error.issues.some(({ message }) => message === 'invalidRange')
+                  ? 'invalidRange'
+                  : 'required',
+              )
               return
             }
             try {
-              save(parsed.data, row?.id)
-              onSaved()
+              const saved = save(parsed.data, row?.id)
+              if (!saved) return setError('actionUnavailable')
+              onSaved(saved.id)
               onClose()
             } catch {
               setError('duplicate')

@@ -51,11 +51,16 @@ export async function requireCapability(locale: string, capability: Capability) 
 }
 
 /** Product landing policy is separate from direct capability authorization. */
-export async function resolveFeatureLanding(locale: string, slug: string) {
+export async function requireFeature(locale: string, slug: string) {
   const feature = features.find((item) => item.slug === slug)
   if (!feature) notFound()
   const profile = await requireProfile(locale)
   if (!canViewFeature(profile, feature)) notFound()
+  return { feature, profile }
+}
+
+export async function resolveFeatureLanding(locale: string, slug: string) {
+  const { feature, profile } = await requireFeature(locale, slug)
   const first = contractsForFeature(profile, feature)[0]
   if (first) return redirect({ locale, href: productPath(first.path) })
   return feature

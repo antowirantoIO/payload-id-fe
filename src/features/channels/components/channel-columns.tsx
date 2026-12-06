@@ -4,12 +4,12 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { useTranslations } from 'next-intl'
 import { DataTableColumnHeader } from '@/components/shared/data-table/data-table-column-header'
 import { selectColumn } from '@/components/shared/data-table/select-column'
+import { RecordDetailLink } from '@/components/shared/record-page-header'
 import { SemanticStatus } from '@/components/shared/semantic-status'
 import type { Channel } from '../lib/model'
 
 export function buildChannelColumns(
   t: ReturnType<typeof useTranslations<'channels'>>,
-  inspect: (channel: Channel) => void,
 ): ColumnDef<Channel>[] {
   const fields = [
     'code',
@@ -51,13 +51,9 @@ export function buildChannelColumns(
             }
           />
         ) : key === 'code' ? (
-          <button
-            type="button"
-            onClick={() => inspect(row.original)}
-              className="min-h-7 font-mono text-xs text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          >
+          <RecordDetailLink href={`/partners/channels/${encodeURIComponent(row.original.id)}`}>
             {row.original.code}
-          </button>
+          </RecordDetailLink>
         ) : (
           <span className="whitespace-nowrap text-sm">
             {key === 'category'

@@ -1,9 +1,5 @@
-import { FeaturePending } from '@/components/shared/feature-pending'
-import { resolveFeatureLanding } from '@/lib/auth/access'
+import { PricingOverview } from '@/features/pricing/client'
 
-export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
-  const feature = await resolveFeatureLanding((await params).locale, 'pricing')
-  return (
-    <FeaturePending label={feature.label} businessProfile={feature.slug === 'business-profile'} />
-  )
+export default function Page() {
+  return <PricingOverview />
 }

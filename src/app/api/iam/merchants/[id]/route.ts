@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server'
+import { validCsrf } from '@/lib/auth/csrf'
 import { merchantSchema } from '@/features/merchants/contracts'
 import { iamRequest } from '@/lib/api/server'
 import { getBackendSession } from '@/lib/auth/server-session'
@@ -40,6 +41,8 @@ export async function GET(request: NextRequest, { params }: Params) {
 export async function PUT(request: NextRequest, { params }: Params) {
   const token = await getBackendSession(request)
   if (!token) return Response.json({ code: 'UNAUTHORIZED' }, { status: 401 })
+  if (!validCsrf(request, token.backendToken))
+    return Response.json({ code: 'CSRF_INVALID' }, { status: 403 })
   const { id } = await params
 
   try {

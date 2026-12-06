@@ -69,18 +69,18 @@ export function FilterChips({ value, onChange, fieldsConfig }: FilterChipsProps)
   const combinatorLabel = t(value.combinator)
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
       {value.conditions.map((c, idx) => {
         const cfg = fieldsConfig.find((f) => f.id === c.field)
         const valueText = formatValue(c, cfg, t)
         return (
-          <div key={c.id} className="flex items-center gap-1.5">
+          <div key={c.id} className="flex min-w-0 max-w-full items-center gap-1.5">
             {idx > 0 && (
               <span className="text-muted-foreground text-xs font-medium">{combinatorLabel}</span>
             )}
             <span
               className={
-                'border-primary/20 bg-primary/5 text-foreground hover:bg-primary/10 hover:border-primary/30 inline-flex items-center gap-1.5 rounded-md border py-1 pl-2 pr-1 text-xs transition-[background-color,border-color] duration-150'
+                'border-primary/20 bg-primary/5 text-foreground hover:bg-primary/10 hover:border-primary/30 inline-flex min-w-0 flex-wrap items-center gap-1.5 rounded-md border py-1 pl-2 pr-1 text-xs wrap-anywhere transition-[background-color,border-color] duration-150'
               }
             >
               {cfg && <FieldTypeIcon type={cfg.type} className="text-primary/70 size-3" />}

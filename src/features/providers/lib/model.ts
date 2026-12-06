@@ -1,5 +1,10 @@
+import { z } from 'zod'
 import type { FilterGroup } from '@/components/shared/data-table/filters'
-import type { Provider as ProviderContract, ProviderStatus } from '../contracts'
+import {
+  type Provider as ProviderContract,
+  type ProviderStatus,
+  providerSchema,
+} from '../contracts'
 import { mockProviders } from './mock'
 
 export type { ProviderStatus } from '../contracts'
@@ -17,6 +22,26 @@ export type Provider = ProviderContract & {
   local_check?: 'valid' | 'invalid'
 }
 export type ProviderInput = Pick<Provider, 'code' | 'name' | 'base_url' | 'status'>
+export const demoProviderListSchema = z.array(
+  providerSchema.extend({
+    deleted_at: z.iso.datetime().nullable(),
+    history: z.array(
+      z.object({
+        at: z.iso.datetime(),
+        message: z.enum([
+          'created',
+          'updated',
+          'statusUpdated',
+          'archivedNotice',
+          'restoredNotice',
+          'localChecked',
+          'credentialUpdated',
+        ]),
+      }),
+    ),
+    local_check: z.enum(['valid', 'invalid']).optional(),
+  }),
+)
 export const providerStatuses = ['ACTIVE', 'INACTIVE', 'MAINTENANCE'] as const
 export function providerHost(value: string) {
   try {
@@ -207,7 +232,12 @@ export function transitionProvider(
       history: [...row.history, { at, message: 'restoredNotice' }],
     }
   }
-  if (row.deleted_at || !providerStatuses.some((status) => status === action)) return row
+  if (
+    row.deleted_at ||
+    row.status === action ||
+    !providerStatuses.some((status) => status === action)
+  )
+    return row
   return {
     ...row,
     status: action,

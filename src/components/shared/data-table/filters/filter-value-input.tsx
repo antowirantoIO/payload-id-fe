@@ -48,7 +48,7 @@ export function FilterValueInput({ field, operator, value, onChange }: FilterVal
   if (operatorNeedsRangeValue(operator)) {
     const v = Array.isArray(value) ? (value as [string, string]) : ['', '']
     return (
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         <Input
           type="number"
           aria-label={t('rangeStart', {
@@ -57,7 +57,7 @@ export function FilterValueInput({ field, operator, value, onChange }: FilterVal
           })}
           value={String(v[0] ?? '')}
           onChange={(e) => onChange([e.target.value, v[1] ?? ''])}
-          className={field.includeTime ? 'h-9 w-52 text-xs' : 'h-9 w-28 text-xs'}
+          className="h-9 min-w-0 text-xs"
           placeholder={t('start')}
         />
         <span className="text-muted-foreground text-xs">—</span>
@@ -69,7 +69,7 @@ export function FilterValueInput({ field, operator, value, onChange }: FilterVal
           })}
           value={String(v[1] ?? '')}
           onChange={(e) => onChange([v[0] ?? '', e.target.value])}
-          className={field.includeTime ? 'h-9 w-52 text-xs' : 'h-9 w-28 text-xs'}
+          className="h-9 min-w-0 text-xs"
           placeholder={t('end')}
         />
       </div>

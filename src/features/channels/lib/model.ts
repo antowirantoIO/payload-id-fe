@@ -79,7 +79,9 @@ export function transitionChannel(
       return row.deleted_at ? { ...row, deleted_at: null, updated_at: at } : row
     if (row.deleted_at) return row
     if (action === 'archive') return { ...row, deleted_at: at, updated_at: at }
-    return channelStatuses.includes(action) ? { ...row, status: action, updated_at: at } : row
+    return row.status !== action && channelStatuses.includes(action)
+      ? { ...row, status: action, updated_at: at }
+      : row
   })
 }
 export function filterChannels(rows: Channel[], search: string, includeArchived = false) {

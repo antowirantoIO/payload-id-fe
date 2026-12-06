@@ -4,12 +4,19 @@ import type { RowSelectionState, SortingState } from '@tanstack/react-table'
 import { Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
-import { DataTableSidePanel } from '@/components/shared/data-table/data-table-side-panel'
 import { EMPTY_FILTER, type FilterGroup } from '@/components/shared/data-table/filters'
 import { applyTableFilter } from '@/components/shared/data-table/lib/apply-filter'
 import { TableWorkspace } from '@/components/shared/data-table/table-workspace'
 import { WorkspaceListHeader } from '@/components/shared/data-table/workspace-list-header'
-import { RecordSection } from '@/components/shared/record-section'
+import {
+  RecordCard,
+  RecordFields,
+  RecordLayout,
+  RecordSummary,
+  RecordSummaryHero,
+} from '@/components/shared/record-layout'
+import { RecordPageHeader } from '@/components/shared/record-page-header'
+import { SemanticStatus } from '@/components/shared/semantic-status'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -19,6 +26,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Link, useRouter } from '@/i18n/navigation'
 import { downloadFile } from '@/lib/download'
 import { useChannelWorkspace } from '../hooks/use-channel-workspace'
 import {
@@ -33,20 +41,22 @@ import {
 import { buildChannelColumns } from './channel-columns'
 import { ChannelFormDialog } from './channel-form-dialog'
 
-export function ChannelsPage({ permissions }: { permissions: string[] }) {
+export function ChannelsPage({ detailId }: { detailId?: string }) {
   const t = useTranslations('channels')
   const table = useTranslations('table')
-  const local = useChannelWorkspace(permissions)
+  const local = useChannelWorkspace()
+  const router = useRouter()
+  const listHref = '/partners/channels'
   const [search, setSearch] = useState('')
   const [scope, setScope] = useState<'current' | 'archived'>('current')
   const [filter, setFilter] = useState<FilterGroup>(EMPTY_FILTER)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Channel | 'new' | null>(null)
   const [selection, setSelection] = useState<RowSelectionState>({})
   const [sorting, setSorting] = useState<SortingState>([{ id: 'updated_at', desc: true }])
   const [density, setDensity] = useState<'normal' | 'compact' | 'comfortable'>('normal')
   const [action, setAction] = useState<'archive' | 'restore' | Channel['status'] | null>(null)
-  const selected = local.rows.find((row) => row.id === selectedId)
+  const [actionError, setActionError] = useState(false)
+  const selected = local.rows.find((row) => row.id === detailId)
   const visible = useMemo(
     () =>
       applyTableFilter(
@@ -57,7 +67,7 @@ export function ChannelsPage({ permissions }: { permissions: string[] }) {
       ),
     [local.rows, search, scope, filter],
   )
-  const columns = useMemo(() => buildChannelColumns(t, (row) => setSelectedId(row.id)), [t])
+  const columns = useMemo(() => buildChannelColumns(t), [t])
   const actionLabel =
     action === 'archive'
       ? t('archive')
@@ -68,222 +78,273 @@ export function ChannelsPage({ permissions }: { permissions: string[] }) {
           : ''
   function confirm() {
     if (!selected || !action || !local.can(action === 'archive' ? 'delete' : 'update')) return
-    local.act(selected.id, action)
+    if (!local.act(selected.id, action)) {
+      setActionError(true)
+      return
+    }
     setAction(null)
-    setSelectedId(null)
     setSelection({})
   }
   return (
-    <div className="space-y-3">
-      <WorkspaceListHeader
-        title={t('title')}
-        description={t('description')}
-        exportCsv={{
-          disabled: !visible.length,
-          onClick: () => downloadFile(exportChannels(visible), 'channels.csv'),
-        }}
-        create={
-          local.can('create') ? { label: t('add'), onClick: () => setEditing('new') } : undefined
-        }
-      />
+    <div className={detailId ? 'space-y-6' : 'space-y-3'}>
+      {detailId ? (
+        <RecordPageHeader
+          title={selected ? t('details') : local.ready ? table('recordUnavailable') : t('loading')}
+          reference={selected?.code}
+          list={t('title')}
+          href={listHref}
+          back={table('backToList')}
+        />
+      ) : (
+        <WorkspaceListHeader
+          title={t('title')}
+          description={t('description')}
+          extraActions={
+            local.canViewMappings && (
+              <Link
+                className="text-sm font-medium text-primary hover:underline"
+                href="/partners/channel-mappings"
+              >
+                {t('manageMappings')}
+              </Link>
+            )
+          }
+          exportCsv={{
+            disabled: !visible.length,
+            onClick: () => downloadFile(exportChannels(visible), 'channels.csv'),
+          }}
+          create={
+            local.can('create')
+              ? { label: t('add'), disabled: !local.ready, onClick: () => setEditing('new') }
+              : undefined
+          }
+        />
+      )}
       {local.notice && (
         <p role="status" className="text-sm text-muted-foreground">
           {t(local.notice)}
         </p>
       )}
-      <TableWorkspace
-        label={t('title')}
-        columns={columns}
-        data={visible}
-        getRowId={(row) => row.id}
-        sorting={sorting}
-        onSortingChange={setSorting}
-        density={density}
-        onDensityChange={setDensity}
-        rowSelection={selection}
-        onRowSelectionChange={setSelection}
-        onRowClick={(row) => setSelectedId(row.original.id)}
-        emptyMessage={t('empty')}
-        bulkActions={[
-          {
-            label: table('exportSelectedCsv'),
-            icon: Download,
-            onSelect: (ids) =>
-              downloadFile(
-                exportChannels(visible.filter((row) => ids.includes(row.id))),
-                'channels.csv',
-              ),
-          },
-        ]}
-        toolbar={{
-          search,
-          onSearch: (value) => {
-            setSearch(value)
-            setSelection({})
-          },
-          filter,
-          onFilter: (value) => {
-            setFilter(value)
-            setSelection({})
-          },
-          searchLabel: t('search'),
-          searchPlaceholder: t('searchPlaceholder'),
-          scope: {
-            value: scope,
-            onChange: (value) => {
-              setScope(value)
+      {!detailId && (
+        <TableWorkspace
+          label={t('title')}
+          columns={columns}
+          data={visible}
+          isLoading={!local.ready}
+          getRowId={(row) => row.id}
+          sorting={sorting}
+          onSortingChange={setSorting}
+          density={density}
+          onDensityChange={setDensity}
+          rowSelection={selection}
+          onRowSelectionChange={setSelection}
+          onRowClick={(row) => router.push(`${listHref}/${encodeURIComponent(row.original.id)}`)}
+          emptyMessage={t('empty')}
+          bulkActions={[
+            {
+              label: table('exportSelectedCsv'),
+              icon: Download,
+              onSelect: (ids) =>
+                downloadFile(
+                  exportChannels(visible.filter((row) => ids.includes(row.id))),
+                  'channels.csv',
+                ),
+            },
+          ]}
+          toolbar={{
+            search,
+            onSearch: (value) => {
+              setSearch(value)
               setSelection({})
-              setSelectedId(null)
             },
-          },
-          fields: [
-            { id: 'created_at', label: table('createdDate'), type: 'date', includeTime: true },
-            {
-              id: 'status',
-              label: t('status'),
-              type: 'enum',
-              options: channelStatuses.map((value) => ({ value, label: t(`statuses.${value}`) })),
+            filter,
+            onFilter: (value) => {
+              setFilter(value)
+              setSelection({})
             },
-            {
-              id: 'category',
-              label: t('category'),
-              type: 'enum',
-              options: channelCategories.map((value) => ({
-                value,
-                label: t(`categories.${value}`),
-              })),
+            searchLabel: t('search'),
+            searchPlaceholder: t('searchPlaceholder'),
+            scope: {
+              value: scope,
+              onChange: (value) => {
+                setScope(value)
+                setSelection({})
+              },
             },
-            {
-              id: 'direction',
-              label: t('direction'),
-              type: 'enum',
-              options: channelDirections.map((value) => ({
-                value,
-                label: t(`directions.${value}`),
-              })),
+            fields: [
+              { id: 'created_at', label: table('createdDate'), type: 'date', includeTime: true },
+              {
+                id: 'status',
+                label: t('status'),
+                type: 'enum',
+                options: channelStatuses.map((value) => ({ value, label: t(`statuses.${value}`) })),
+              },
+              {
+                id: 'category',
+                label: t('category'),
+                type: 'enum',
+                options: channelCategories.map((value) => ({
+                  value,
+                  label: t(`categories.${value}`),
+                })),
+              },
+              {
+                id: 'direction',
+                label: t('direction'),
+                type: 'enum',
+                options: channelDirections.map((value) => ({
+                  value,
+                  label: t(`directions.${value}`),
+                })),
+              },
+            ],
+            quickFields: ['status', 'category', 'direction'],
+            sort:
+              sorting.length === 1 && sorting[0].id === 'updated_at'
+                ? sorting[0].desc
+                  ? 'newest'
+                  : 'oldest'
+                : 'custom',
+            onSort: (value) => setSorting([{ id: 'updated_at', desc: value !== 'oldest' }]),
+            sortOptions: [
+              { value: 'newest', label: t('newest') },
+              { value: 'oldest', label: t('oldest') },
+            ],
+            onReset: () => {
+              setScope('current')
+              setSearch('')
+              setFilter(EMPTY_FILTER)
+              setSelection({})
+              local.setNotice('')
             },
-          ],
-          quickFields: ['status', 'category', 'direction'],
-          sort:
-            sorting.length === 1 && sorting[0].id === 'updated_at'
-              ? sorting[0].desc
-                ? 'newest'
-                : 'oldest'
-              : 'custom',
-          onSort: (value) => setSorting([{ id: 'updated_at', desc: value !== 'oldest' }]),
-          sortOptions: [
-            { value: 'newest', label: t('newest') },
-            { value: 'oldest', label: t('oldest') },
-          ],
-          onReset: () => {
-            setScope('current')
-            setSearch('')
-            setFilter(EMPTY_FILTER)
-            setSelection({})
-            local.setNotice('')
-          },
-        }}
-      />
-      {selected && (
-        <DataTableSidePanel
-          open
-          onOpenChange={(open) => {
-            if (!open) setSelectedId(null)
           }}
-          title={t('details')}
-          description={selected.code}
-          footer={
-            <div className="flex flex-wrap gap-2">
-              {!selected.deleted_at && local.can('update') && (
-                <>
-                  <Button variant="outline" onClick={() => setEditing(selected)}>
-                    {t('edit')}
+        />
+      )}
+      {selected && local.ready && (
+        <RecordLayout
+          summary={
+            <RecordSummary title={table('recordSummary')}>
+              <RecordSummaryHero
+                label={t('name')}
+                value={selected.name}
+                status={
+                  <SemanticStatus
+                    label={selected.deleted_at ? t('archived') : t(`statuses.${selected.status}`)}
+                    tone={
+                      selected.deleted_at
+                        ? 'neutral'
+                        : selected.status === 'ACTIVE'
+                          ? 'success'
+                          : selected.status === 'MAINTENANCE'
+                            ? 'warning'
+                            : 'neutral'
+                    }
+                  />
+                }
+              />
+              <RecordFields
+                summary
+                fields={[
+                  [t('code'), selected.code],
+                  [t('provider'), selected.provider_name ?? t('noProvider')],
+                  [t('currency'), selected.currency],
+                ]}
+              />
+              <div className="flex flex-wrap gap-2">
+                {!selected.deleted_at && local.can('update') && (
+                  <>
+                    <Button variant="outline" onClick={() => setEditing(selected)}>
+                      {t('edit')}
+                    </Button>
+                    {channelStatuses
+                      .filter((status) => status !== selected.status)
+                      .map((status) => (
+                        <Button key={status} variant="outline" onClick={() => setAction(status)}>
+                          {t(`statuses.${status}`)}
+                        </Button>
+                      ))}
+                  </>
+                )}
+                {!selected.deleted_at && local.can('delete') && (
+                  <Button variant="destructive" onClick={() => setAction('archive')}>
+                    {t('archive')}
                   </Button>
-                  {channelStatuses
-                    .filter((status) => status !== selected.status)
-                    .map((status) => (
-                      <Button key={status} variant="outline" onClick={() => setAction(status)}>
-                        {t(`statuses.${status}`)}
-                      </Button>
-                    ))}
-                </>
-              )}
-              {!selected.deleted_at && local.can('delete') && (
-                <Button variant="destructive" onClick={() => setAction('archive')}>
-                  {t('archive')}
-                </Button>
-              )}
-              {selected.deleted_at && local.can('update') && (
-                <Button variant="outline" onClick={() => setAction('restore')}>
-                  {t('restore')}
-                </Button>
-              )}
-            </div>
+                )}
+                {selected.deleted_at && local.can('update') && (
+                  <Button variant="outline" onClick={() => setAction('restore')}>
+                    {t('restore')}
+                  </Button>
+                )}
+              </div>
+            </RecordSummary>
           }
         >
-          <RecordSection title={t('details')}>
-            <dl className="grid gap-4 sm:grid-cols-2">
-              {(['code', 'name', 'currency'] as const).map((key) => (
-                <div key={key}>
-                  <dt className="text-xs text-muted-foreground">{t(key)}</dt>
-                  <dd className="mt-1 wrap-anywhere text-sm">{selected[key]}</dd>
-                </div>
-              ))}
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('provider')}</dt>
-                <dd className="mt-1 text-sm">{selected.provider_name ?? t('noProvider')}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('category')}</dt>
-                <dd className="mt-1 text-sm">{t(`categories.${selected.category}`)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('direction')}</dt>
-                <dd className="mt-1 text-sm">{t(`directions.${selected.direction}`)}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('status')}</dt>
-                <dd className="mt-1 text-sm">{t(`statuses.${selected.status}`)}</dd>
-              </div>
-            </dl>
-          </RecordSection>
-          <RecordSection title={t('record')}>
-            <dl className="grid gap-4">
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('created')}</dt>
-                <dd className="mt-1 text-sm">{selected.created_at}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('updated')}</dt>
-                <dd className="mt-1 text-sm">{selected.updated_at}</dd>
-              </div>
-            </dl>
-          </RecordSection>
-        </DataTableSidePanel>
+          <RecordCard
+            title={t('details')}
+            fields={[
+              [t('code'), selected.code],
+              [t('name'), selected.name],
+              [t('category'), t(`categories.${selected.category}`)],
+              [t('direction'), t(`directions.${selected.direction}`)],
+            ]}
+          />
+          <RecordCard
+            title={t('record')}
+            fields={[
+              [t('created'), selected.created_at],
+              [t('updated'), selected.updated_at],
+            ]}
+          />
+        </RecordLayout>
       )}
       {editing && (
         <ChannelFormDialog
           key={editing === 'new' ? 'new' : editing.id}
           initial={editing === 'new' ? emptyChannel() : editing}
           onClose={() => setEditing(null)}
-          onSubmit={(draft) => local.save(draft, editing === 'new' ? undefined : editing.id)}
+          onSubmit={(draft) => {
+            const result = local.save(draft, editing === 'new' ? undefined : editing.id)
+            if (!result.id) return result.error ?? 'unavailable'
+            if (editing === 'new') router.push(`${listHref}/${encodeURIComponent(result.id)}`)
+            return null
+          }}
         />
       )}
       {action && selected && (
         <Dialog
           open
           onOpenChange={(open) => {
-            if (!open) setAction(null)
+            if (!open) {
+              setAction(null)
+              setActionError(false)
+            }
           }}
         >
           <DialogContent>
             <DialogHeader>
               <DialogTitle>{t('confirmAction', { action: actionLabel })}</DialogTitle>
-              <DialogDescription>{t('deleteDescription')}</DialogDescription>
+              <DialogDescription>
+                {action === 'archive'
+                  ? t('deleteDescription')
+                  : action === 'restore'
+                    ? t('restoreDescription')
+                    : t('statusDescription', { status: actionLabel })}
+              </DialogDescription>
             </DialogHeader>
             <p className="font-mono text-sm">{selected.code}</p>
+            {actionError && (
+              <p role="alert" className="text-sm text-destructive">
+                {t('unavailable')}
+              </p>
+            )}
             <DialogFooter>
-              <Button variant="outline" onClick={() => setAction(null)}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setAction(null)
+                  setActionError(false)
+                }}
+              >
                 {t('cancel')}
               </Button>
               <Button variant={action === 'archive' ? 'destructive' : 'default'} onClick={confirm}>

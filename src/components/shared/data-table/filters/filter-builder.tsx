@@ -81,16 +81,20 @@ export function FilterBuilder({
             variant="outline"
             size={workspace ? 'toolbar' : 'sm'}
             shape={workspace ? 'pill' : 'standard'}
+            aria-label={triggerLabel ?? t('filters')}
             className={cn(
-              'gap-1.5 text-xs font-medium',
-              workspace ? 'h-[38px] px-3' : 'h-9',
+              'gap-1.5',
+              workspace ? 'h-[38px] px-3 font-normal' : 'h-9 text-xs font-medium',
               hasFilters && 'border-primary/40 bg-primary/5 text-foreground',
             )}
           >
             <FilterIcon className="size-3.5" />
             {triggerLabel ?? t('filters')}
             {hasFilters && (
-              <span className="bg-primary text-primary-foreground ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums">
+              <span
+                aria-hidden="true"
+                className="bg-primary text-primary-foreground ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums"
+              >
                 {count}
               </span>
             )}
@@ -101,20 +105,20 @@ export function FilterBuilder({
         <PopoverPrimitive.Positioner side="bottom" align="start" sideOffset={8} className="z-40">
           <PopoverPrimitive.Popup
             className={cn(
-              'bg-popover text-popover-foreground border-border/60 relative z-40 w-[720px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border shadow-2xl outline-none',
+              'bg-popover text-popover-foreground border-border/60 @container relative z-40 flex max-h-[min(85dvh,var(--available-height))] w-[720px] max-w-[calc(100vw-1rem)] flex-col overflow-y-auto overscroll-contain rounded-xl border shadow-2xl outline-none',
               'data-open:animate-in data-open:fade-in-0 data-open:zoom-in-[0.98] data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
             )}
           >
             {/* Header */}
-            <div className="border-border/60 flex items-start justify-between gap-4 border-b px-5 py-4">
+            <div className="border-border/60 flex shrink-0 items-start justify-between gap-2 border-b px-3 py-2 sm:gap-4 sm:px-5 sm:py-4">
               <div className="flex items-start gap-3">
                 <div className="bg-primary/10 text-primary ring-primary/15 flex size-8 shrink-0 items-center justify-center rounded-lg ring-1">
                   <SlidersHorizontalIcon className="size-4" />
                 </div>
                 <div className="space-y-0.5">
-                  <h4 className="text-sm font-semibold leading-none tracking-tight">
+                  <PopoverPrimitive.Title className="text-sm font-semibold leading-none tracking-tight">
                     {t('moreFiltersLabel')}
-                  </h4>
+                  </PopoverPrimitive.Title>
                   <p className="text-muted-foreground text-xs">{t('filterDescription')}</p>
                 </div>
               </div>
@@ -130,24 +134,23 @@ export function FilterBuilder({
             </div>
 
             {/* Body */}
-            <div className="max-h-[55vh] overflow-y-auto">
+            <div className="min-h-0 overflow-y-auto overscroll-contain">
               {!hasFilters ? (
-                <div className="flex flex-col items-center justify-center gap-3 px-5 py-12 text-center">
-                  <div className="bg-muted/60 text-muted-foreground flex size-10 items-center justify-center rounded-full">
-                    <FilterIcon className="size-4" />
-                  </div>
-                  <div className="space-y-1">
+                <div className="px-3 py-4 sm:px-5">
+                  <div className="space-y-1 rounded-lg border border-dashed bg-muted/30 px-3 py-3 text-center">
                     <p className="text-foreground text-sm font-medium">{t('noConditions')}</p>
                     <p className="text-muted-foreground text-xs">{t('addConditionHint')}</p>
                   </div>
                 </div>
               ) : (
-                <div className="px-5 py-4">
-                  <div className="mb-3 flex items-center gap-2 text-xs">
+                <div className="px-3 py-3 sm:px-5 sm:py-4">
+                  <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
                     <span className="text-muted-foreground">{t('match')}</span>
                     <Select
-                      value={t(value.combinator).toLowerCase()}
-                      onValueChange={(v) => onChange({ ...value, combinator: v as 'and' | 'or' })}
+                      value={value.combinator}
+                      onValueChange={(v) => {
+                        if (v === 'and' || v === 'or') onChange({ ...value, combinator: v })
+                      }}
                     >
                       <SelectTrigger size="sm" className="h-7 w-[80px] text-xs font-medium">
                         <SelectValue />
@@ -162,21 +165,20 @@ export function FilterBuilder({
 
                   <div className="space-y-2">
                     {value.conditions.map((c, idx) => (
-                      <div
-                        key={c.id}
-                        className="bg-muted/30 hover:bg-muted/60 hover:border-border/80 group/row relative rounded-lg border border-transparent p-2.5 transition-[background-color,border-color] duration-150"
-                      >
+                      <div key={c.id} className="min-w-0">
                         {idx > 0 && (
-                          <div className="bg-popover border-border/60 text-muted-foreground absolute -top-[11px] left-3 z-10 flex h-5 items-center rounded-full border px-1.5 text-xs font-medium">
+                          <div className="text-muted-foreground mb-1.5 pl-2.5 text-xs font-medium">
                             {t(value.combinator).toLowerCase()}
                           </div>
                         )}
-                        <FilterConditionRow
-                          condition={c}
-                          fieldsConfig={fieldsConfig}
-                          onChange={(next) => updateCondition(idx, next)}
-                          onRemove={() => removeCondition(idx)}
-                        />
+                        <div className="rounded-lg border border-border/60 bg-muted/30 p-2">
+                          <FilterConditionRow
+                            condition={c}
+                            fieldsConfig={fieldsConfig}
+                            onChange={(next) => updateCondition(idx, next)}
+                            onRemove={() => removeCondition(idx)}
+                          />
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -185,9 +187,9 @@ export function FilterBuilder({
             </div>
 
             {/* Footer */}
-            <div className="bg-surface/50 border-border/60 flex items-center justify-between gap-2 border-t px-5 py-3">
+            <div className="bg-surface/50 border-border/60 flex shrink-0 items-center justify-between gap-2 border-t px-3 py-2 sm:px-5 sm:py-3">
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={addCondition}
                 className="text-foreground h-8 gap-1.5 text-xs font-medium"

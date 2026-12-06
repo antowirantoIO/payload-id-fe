@@ -15,10 +15,17 @@ test('payout demo filters and exports by status and keeps details masked', async
     page.getByText('Review outgoing payments, recipients and payout status in one place.'),
   ).toBeVisible()
   await expect(page.getByRole('cell', { name: /DEMO-PAY/ }).first()).toBeVisible()
-  await page.locator('tbody button').first().click()
+  await page.goto('/payouts/transactions/00000000-0000-4000-8000-000000000004')
   await expect(page.getByRole('heading', { name: 'Payout details', exact: true })).toBeVisible()
-  await expect(page.getByRole('dialog').getByText(/\*{3,}\d{4}/)).toBeVisible()
-  await page.keyboard.press('Escape')
+  await expect(page.getByRole('complementary', { name: 'Summary', exact: true })).toBeVisible()
+  await expect(
+    page
+      .getByRole('main')
+      .getByText(/\*{3,}\d{4}/)
+      .first(),
+  ).toBeVisible()
+  await page.getByRole('link', { name: 'Back to list', exact: true }).click()
+  await expect(page).toHaveURL(/\/payouts\/transactions$/)
   await page.getByRole('combobox', { name: 'Status', exact: true }).click()
   await page.getByRole('option', { name: 'Pending approval', exact: true }).click()
   await expect(page.locator('tbody tr')).toHaveCount(5)

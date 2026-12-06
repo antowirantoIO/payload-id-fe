@@ -1,7 +1,9 @@
 'use client'
-import { useRef, useState } from 'react'
+import { createContext, type ReactNode, useContext } from 'react'
+import { usePartnerDemoState } from '@/lib/workspace/use-partner-demo-state'
 import {
   createProvider,
+  demoProviderListSchema,
   makeProviders,
   type Provider,
   type ProviderInput,
@@ -11,38 +13,45 @@ import {
   updateProvider,
   validateProvider,
 } from '../lib/model'
-export function useProviderLocal(permissions: string[]) {
-  const [rows, setRows] = useState<Provider[]>(makeProviders)
-  const current = useRef(rows)
-  const commit = (next: Provider[]) => {
-    current.current = next
-    setRows(next)
-  }
+
+const parse = (value: unknown) => demoProviderListSchema.safeParse(value).data
+function useProviderState(permissions: string[], scope: string) {
+  const {
+    value: rows,
+    ready,
+    current,
+    commit,
+  } = usePartnerDemoState<Provider[]>(`partners.providers.v1:${scope}`, makeProviders, parse)
   const can = (permission: string) => permissions.includes(permission)
   const save = (input: ProviderInput, id?: string) => {
-    if (!can(id ? 'provider.update' : 'provider.create')) return { errors: { required: 'forbidden' } }
+    if (!ready || !can(id ? 'provider.update' : 'provider.create'))
+      return { errors: { required: 'forbidden' } }
     const row = current.current.find((item) => item.id === id)
     if (id && (!row || row.deleted_at)) return { errors: { required: 'forbidden' } }
     const errors = validateProvider(input, current.current, id)
     if (Object.keys(errors).length) return { errors }
     const at = new Date().toISOString()
+    const saved = row
+      ? updateProvider(row, input, at)
+      : createProvider(input, crypto.randomUUID(), at)
     commit(
-      id
-        ? current.current.map((item) => (item.id === id ? updateProvider(item, input, at) : item))
-        : [createProvider(input, crypto.randomUUID(), at), ...current.current],
+      row
+        ? current.current.map((item) => (item.id === id ? saved : item))
+        : [saved, ...current.current],
     )
-    return { errors: {} }
+    return { errors: {}, id: saved.id }
   }
   const act = (id: string, action: 'delete' | 'restore' | ProviderStatus) => {
-    if (!can(action === 'delete' ? 'provider.delete' : 'provider.update')) return
+    if (!ready || !can(action === 'delete' ? 'provider.delete' : 'provider.update')) return false
+    const old = current.current.find((row) => row.id === id)
+    if (!old) return false
     const at = new Date().toISOString()
-    commit(
-      current.current.map((row) => (row.id === id ? transitionProvider(row, action, at) : row)),
-    )
+    const next = transitionProvider(old, action, at)
+    return next !== old && commit(current.current.map((row) => (row.id === id ? next : row)))
   }
   const test = (id: string) => {
     const row = current.current.find((item) => item.id === id)
-    if (!can('provider.update') || !row || row.deleted_at) return
+    if (!ready || !can('provider.update') || !row || row.deleted_at) return
     const result = testProviderConnection(row)
     const at = new Date().toISOString()
     commit(
@@ -59,13 +68,18 @@ export function useProviderLocal(permissions: string[]) {
     return result
   }
   const credential = (id: string, name: string, remove: boolean) => {
+    const row = current.current.find((entry) => entry.id === id)
     if (
+      !ready ||
+      !row ||
+      row.deleted_at ||
+      row.credential_keys.includes(name) !== remove ||
       !can(remove ? 'provider_credential.delete' : 'provider_credential.create') ||
       !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(name)
     )
-      return
+      return false
     const at = new Date().toISOString()
-    commit(
+    return commit(
       current.current.map((row) =>
         row.id !== id || row.deleted_at
           ? row
@@ -82,6 +96,7 @@ export function useProviderLocal(permissions: string[]) {
   }
   return {
     rows,
+    ready,
     save,
     changeStatus: (id: string, status: ProviderStatus) => act(id, status),
     remove: (id: string) => act(id, 'delete'),
@@ -89,4 +104,28 @@ export function useProviderLocal(permissions: string[]) {
     test,
     credential,
   }
+}
+
+const ProviderContext = createContext<ReturnType<typeof useProviderState> | null>(null)
+
+export function ProviderDemoProvider({
+  children,
+  permissions,
+  scope,
+}: {
+  children: ReactNode
+  permissions: string[]
+  scope: string
+}) {
+  return (
+    <ProviderContext.Provider value={useProviderState(permissions, scope)}>
+      {children}
+    </ProviderContext.Provider>
+  )
+}
+
+export function useProviderLocal() {
+  const value = useContext(ProviderContext)
+  if (!value) throw new Error('ProviderDemoProvider is required')
+  return value
 }

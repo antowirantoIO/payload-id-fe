@@ -8,8 +8,12 @@ test('merchant UI demo supports create, edit, lifecycle, filtering, export and r
   await page.goto('/login')
   await page.getByLabel('Email', { exact: true }).fill('admin@payload.local')
   await page.getByLabel('Password', { exact: true }).fill('Admin12345!')
+  const authenticated = page.waitForResponse(async (response) => {
+    if (!response.url().endsWith('/api/auth/session') || !response.ok()) return false
+    return Boolean((await response.json().catch(() => null))?.user)
+  })
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page).toHaveURL(/dashboard/, { timeout: 15_000 })
+  await authenticated
   await mockMerchantApi(page)
   await page.goto('/merchants')
   await expect(page).toHaveURL(/\/merchants$/)
@@ -46,6 +50,10 @@ test('merchant UI demo supports create, edit, lifecycle, filtering, export and r
   expect(created.status()).toBe(201)
   await expect(page).toHaveURL(/\/merchants\/e2e-created-merchant$/, { timeout: 15_000 })
   await expect(page.getByRole('heading', { name: 'Demo E2E Merchant', exact: true })).toBeVisible()
+  const activity = page.getByRole('region', { name: 'Activity', exact: true })
+  await expect(activity.getByRole('table')).toBeVisible()
+  await expect(activity.locator('[data-slot="workspace-search-tools"]')).toHaveCount(0)
+  await expect(activity.locator('[data-slot="table-pagination"]')).toBeVisible()
   await page.getByRole('button', { name: 'PENDING KYC', exact: true }).click()
   await page.getByLabel('Reason for change *', { exact: true }).fill('Begin demo onboarding')
   await page.getByRole('button', { name: 'Confirm change', exact: true }).click()

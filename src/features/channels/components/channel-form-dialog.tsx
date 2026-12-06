@@ -94,6 +94,7 @@ export function ChannelFormDialog({
             <Label htmlFor="channel-category">{t('category')}</Label>
             <Select
               value={draft.category}
+              items={channelCategories.map((value) => ({ value, label: t(`categories.${value}`) }))}
               onValueChange={(value) => {
                 if (channelCategories.some((item) => item === value))
                   setDraft((current) => ({
@@ -118,6 +119,7 @@ export function ChannelFormDialog({
             <Label htmlFor="channel-direction">{t('direction')}</Label>
             <Select
               value={draft.direction}
+              items={channelDirections.map((value) => ({ value, label: t(`directions.${value}`) }))}
               onValueChange={(value) => {
                 if (channelDirections.some((item) => item === value))
                   setDraft((current) => ({
@@ -142,6 +144,7 @@ export function ChannelFormDialog({
             <Label htmlFor="channel-status">{t('status')}</Label>
             <Select
               value={draft.status}
+              items={channelStatuses.map((value) => ({ value, label: t(`statuses.${value}`) }))}
               onValueChange={(value) => {
                 if (channelStatuses.some((item) => item === value))
                   setDraft((current) => ({ ...current, status: value as ChannelDraft['status'] }))

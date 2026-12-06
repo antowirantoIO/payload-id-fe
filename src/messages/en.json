@@ -10,6 +10,7 @@
     "backToRegister": "Back to register page",
     "signIn": "Sign in",
     "signOut": "Sign out",
+    "signOutFailed": "Could not sign out. Please try again.",
     "signUp": "Sign up",
     "signingIn": "Signing in…",
     "registering": "Registering…",

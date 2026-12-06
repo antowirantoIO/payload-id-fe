@@ -10,6 +10,7 @@
     "backToRegister": "Kembali ke halaman daftar",
     "signIn": "Masuk",
     "signOut": "Keluar",
+    "signOutFailed": "Tidak dapat keluar. Silakan coba lagi.",
     "signUp": "Daftar",
     "signingIn": "Sedang masuk…",
     "registering": "Sedang mendaftar…",

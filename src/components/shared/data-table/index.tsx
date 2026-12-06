@@ -18,7 +18,7 @@ import {
   type VisibilityState,
 } from '@tanstack/react-table'
 import { useTranslations } from 'next-intl'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import { DataTableBulkBar } from './data-table-bulk-bar'
+import { DataTableColumnHeader } from './data-table-column-header'
 import { DataTablePagination } from './data-table-pagination'
 import { getPinnedColumnStyles } from './lib/pinned-column-styles'
 
@@ -41,6 +42,8 @@ interface DataTableProps<TData, TValue> {
   pagination?: PaginationState
   pageCount?: number
   onPaginationChange?: OnChangeFn<PaginationState>
+  pageSizeOptions?: number[]
+  showPagination?: boolean
   sorting?: SortingState
   onSortingChange?: OnChangeFn<SortingState>
 
@@ -80,6 +83,7 @@ interface DataTableProps<TData, TValue> {
 
   // row click
   onRowClick?: (row: Row<TData>) => void
+  renderRowDetails?: (row: Row<TData>) => ReactNode
 }
 
 const DENSITY_PADDING = {
@@ -94,6 +98,8 @@ export function DataTable<TData, TValue>({
   pagination,
   pageCount,
   onPaginationChange,
+  pageSizeOptions,
+  showPagination = true,
   sorting,
   onSortingChange,
   rowSelection,
@@ -122,6 +128,7 @@ export function DataTable<TData, TValue>({
   bulkActions,
   getRowId,
   onRowClick,
+  renderRowDetails,
 }: DataTableProps<TData, TValue>) {
   const t = useTranslations('table')
   const isServerSide = pagination !== undefined
@@ -130,6 +137,9 @@ export function DataTable<TData, TValue>({
     data,
     columns,
     pageCount: isServerSide ? (pageCount ?? -1) : undefined,
+    initialState: pageSizeOptions?.length
+      ? { pagination: { pageSize: pageSizeOptions[0] } }
+      : undefined,
     state: {
       ...(pagination && { pagination }),
       ...(sorting && { sorting }),
@@ -141,9 +151,9 @@ export function DataTable<TData, TValue>({
     ...(isServerSide && onPaginationChange ? { onPaginationChange } : {}),
     onSortingChange,
     onRowSelectionChange,
-    onColumnVisibilityChange,
-    onColumnSizingChange,
-    onColumnPinningChange,
+    ...(onColumnVisibilityChange ? { onColumnVisibilityChange } : {}),
+    ...(onColumnSizingChange ? { onColumnSizingChange } : {}),
+    ...(onColumnPinningChange ? { onColumnPinningChange } : {}),
     enableRowSelection: rowSelection !== undefined,
     enableColumnResizing: enableColumnResize,
     enableColumnPinning,
@@ -160,6 +170,9 @@ export function DataTable<TData, TValue>({
   const inWorkspace = appearance === 'workspace'
   const cellPad = 'py-(--table-cell-padding) text-xs'
   const toolbarContent = typeof toolbar === 'function' ? toolbar(table) : toolbar
+  const visibleRows = showPagination
+    ? table.getRowModel().rows
+    : table.getPrePaginationRowModel().rows
   const hasSelection = rowSelection && Object.keys(rowSelection).length > 0
   const hasLeftPinnedColumns = enableColumnPinning && table.getLeftVisibleLeafColumns().length > 0
   const hasRightPinnedColumns = enableColumnPinning && table.getRightVisibleLeafColumns().length > 0
@@ -183,7 +196,7 @@ export function DataTable<TData, TValue>({
         </div>
       )}
       <div className={cn(inWorkspace && 'overflow-hidden rounded-[20px] border border-border')}>
-        {inWorkspace && !errorContent && (
+        {inWorkspace && !errorContent && summaryBand !== false && (
           <div className="portal-band flex min-h-9 flex-wrap items-center justify-between gap-x-3 px-4 py-2 text-xs font-medium">
             {summaryBand ?? t('tableResults')}
           </div>
@@ -246,9 +259,16 @@ export function DataTable<TData, TValue>({
                             !pin.isPinned && hasRightPinnedColumns && 'pr-6',
                           )}
                         >
-                          {header.isPlaceholder
-                            ? null
-                            : flexRender(header.column.columnDef.header, header.getContext())}
+                          {header.isPlaceholder ? null : inWorkspace &&
+                            typeof header.column.columnDef.header === 'string' &&
+                            header.column.getCanSort() ? (
+                            <DataTableColumnHeader
+                              column={header.column}
+                              title={header.column.columnDef.header}
+                            />
+                          ) : (
+                            flexRender(header.column.columnDef.header, header.getContext())
+                          )}
                           {enableColumnResize && header.column.getCanResize() && (
                             <button
                               type="button"
@@ -281,69 +301,81 @@ export function DataTable<TData, TValue>({
                       ))}
                     </TableRow>
                   ))
-                ) : table.getRowModel().rows.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <TableRow
-                      key={row.id}
-                      data-state={row.getIsSelected() && 'selected'}
-                      className={cn(
-                        'group/row h-(--table-row-height) transition-colors hover:bg-muted/40 data-[state=selected]:bg-primary/[0.06] data-[state=selected]:hover:bg-primary/[0.08]',
-                        onRowClick && 'cursor-pointer',
-                      )}
-                      onClick={
-                        onRowClick
-                          ? (e) => {
-                              // Skip kalau klik landing di interactive child (checkbox,
-                              // button, link, input, role=button, [data-row-stop])
-                              // → biar tidak bentrok dgn row-level edit drawer.
-                              const target = e.target as HTMLElement
-                              if (
-                                target.closest(
-                                  'button, a, input, label, [role="button"], [role="menuitem"], [role="checkbox"], [data-row-stop]',
-                                )
-                              ) {
-                                return
-                              }
-                              onRowClick(row)
-                            }
-                          : undefined
-                      }
-                    >
-                      {row.getVisibleCells().map((cell) => {
-                        const pin = enableColumnPinning
-                          ? getPinnedColumnStyles(cell.column)
-                          : {
-                              style: {},
-                              isPinned: false as const,
-                              isLastLeftPinned: false,
-                              isFirstRightPinned: false,
-                            }
-                        return (
-                          <TableCell
-                            key={cell.id}
-                            style={{
-                              width:
-                                enableColumnResize || enableColumnPinning
-                                  ? cell.column.getSize()
-                                  : undefined,
-                              ...pin.style,
-                            }}
-                            className={cn(
-                              cellPad,
-                              pin.isPinned &&
-                                'relative bg-card transition-colors group-hover/row:bg-[color:color-mix(in_oklch,var(--card),var(--muted-foreground)_4%)] group-data-[state=selected]/row:bg-[color:color-mix(in_oklch,var(--primary)_8%,var(--card))]',
-                              pin.isLastLeftPinned && 'border-r border-border',
-                              pin.isFirstRightPinned && 'border-l border-border',
-                              !pin.isPinned && hasLeftPinnedColumns && 'pl-6',
-                              !pin.isPinned && hasRightPinnedColumns && 'pr-6',
-                            )}
-                          >
-                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                          </TableCell>
-                        )
-                      })}
-                    </TableRow>
-                  ))
+                ) : visibleRows.length ? (
+                  visibleRows.map((row) => {
+                    const details = renderRowDetails?.(row)
+                    return (
+                      <Fragment key={row.id}>
+                        <TableRow
+                          key={row.id}
+                          data-state={row.getIsSelected() && 'selected'}
+                          className={cn(
+                            'group/row h-(--table-row-height) transition-colors hover:bg-muted/40 data-[state=selected]:bg-primary/[0.06] data-[state=selected]:hover:bg-primary/[0.08]',
+                            onRowClick && 'cursor-pointer',
+                          )}
+                          onClick={
+                            onRowClick
+                              ? (e) => {
+                                  // Skip kalau klik landing di interactive child (checkbox,
+                                  // button, link, input, role=button, [data-row-stop])
+                                  // Let interactive controls handle their own click.
+                                  const target = e.target as HTMLElement
+                                  if (
+                                    target.closest(
+                                      'button, a, input, label, [role="button"], [role="menuitem"], [role="checkbox"], [data-row-stop]',
+                                    )
+                                  ) {
+                                    return
+                                  }
+                                  onRowClick(row)
+                                }
+                              : undefined
+                          }
+                        >
+                          {row.getVisibleCells().map((cell) => {
+                            const pin = enableColumnPinning
+                              ? getPinnedColumnStyles(cell.column)
+                              : {
+                                  style: {},
+                                  isPinned: false as const,
+                                  isLastLeftPinned: false,
+                                  isFirstRightPinned: false,
+                                }
+                            return (
+                              <TableCell
+                                key={cell.id}
+                                style={{
+                                  width:
+                                    enableColumnResize || enableColumnPinning
+                                      ? cell.column.getSize()
+                                      : undefined,
+                                  ...pin.style,
+                                }}
+                                className={cn(
+                                  cellPad,
+                                  pin.isPinned &&
+                                    'relative bg-card transition-colors group-hover/row:bg-[color:color-mix(in_oklch,var(--card),var(--muted-foreground)_4%)] group-data-[state=selected]/row:bg-[color:color-mix(in_oklch,var(--primary)_8%,var(--card))]',
+                                  pin.isLastLeftPinned && 'border-r border-border',
+                                  pin.isFirstRightPinned && 'border-l border-border',
+                                  !pin.isPinned && hasLeftPinnedColumns && 'pl-6',
+                                  !pin.isPinned && hasRightPinnedColumns && 'pr-6',
+                                )}
+                              >
+                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                              </TableCell>
+                            )
+                          })}
+                        </TableRow>
+                        {details && (
+                          <TableRow className="bg-muted/30 hover:bg-muted/30">
+                            <TableCell colSpan={row.getVisibleCells().length} className="p-0">
+                              {details}
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </Fragment>
+                    )
+                  })
                 ) : (
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={columns.length} className="h-44 text-center">
@@ -361,10 +393,11 @@ export function DataTable<TData, TValue>({
             </Table>
           </div>
         )}
-        {!errorContent && (
+        {!errorContent && showPagination && (
           <DataTablePagination
             table={table}
-            appearance={appearance}
+            pageSizeOptions={pageSizeOptions}
+            appearance={inWorkspace ? 'workspace' : 'standalone'}
             navigationLabel={paginationLabel}
             summary={typeof footerSummary === 'function' ? footerSummary(table) : footerSummary}
           />
@@ -375,6 +408,5 @@ export function DataTable<TData, TValue>({
 }
 
 export { DataTableBulkBar } from './data-table-bulk-bar'
-export { DataTableSidePanel } from './data-table-side-panel'
 export { DataTableViewOptions } from './data-table-view-options'
 export { selectColumn } from './select-column'

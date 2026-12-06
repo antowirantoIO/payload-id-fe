@@ -1,14 +1,14 @@
 'use client'
 
+import { Building2, MapPin, Wallet } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
-import { Building2, MapPin, Wallet } from 'lucide-react'
 import { WorkspacePanel } from '@/components/shared/dashboard/workspace-panel'
+import { CheckboxField } from '@/components/shared/form/fields'
 import { FormSection } from '@/components/shared/form-section'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
 import {
   Select,
   SelectContent,
@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 import { businessTypes, type Merchant, tiers } from '../lib/model'
 import { validateMerchant } from '../lib/validate-merchant'
 
@@ -226,14 +227,11 @@ export function MerchantForm({
                 {text('callback_url', t('fields.callback_url'))}
                 {text('callback_url_sandbox', t('fields.callback_url_sandbox'))}
                 {text('ip_whitelist', t('fields.formIp'))}
-                <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={draft.is_sandbox}
-                    onChange={(event) => update('is_sandbox', event.target.checked)}
-                  />
-                  {t('sandboxEnvironment')}
-                </label>
+                <CheckboxField
+                  label={t('sandboxEnvironment')}
+                  checked={draft.is_sandbox}
+                  onCheckedChange={(checked) => update('is_sandbox', checked)}
+                />
               </FormSection>
             </>
           )}

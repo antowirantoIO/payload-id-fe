@@ -13,6 +13,9 @@ Channels and Routing use the same `TableWorkspace` composition from
   presentation, toolbar, column controls, selection/bulk bar and pagination.
 - `WorkspaceToolbar`: inline search, `Created date` and `Paid date` where available,
   quick filters, advanced filters/chips, reset, sorting, density and column visibility.
+  Search, Sort and View share the first row. A separate row groups quick filters
+  apart from Advanced filters and Reset; on narrow screens quick filters use two
+  columns. Applied filters appear in their own labeled strip below.
 - Use Status instead of tabs and `Record scope` for current/archived records. Do not
   add list tabs, multi-search dialogs or saved views.
 
@@ -44,3 +47,8 @@ provided by `useTransactionTableConfig`; merchant fields and sort options live i
 
 Merchant forms, detail cards and lifecycle rules remain domain components.
 The table composition is not a template for forms, dashboards, or pending integrations.
+
+Record links open dedicated pages. Payout, Provider, Channel and Routing details
+follow Transaction Detail's breadcrumb, back link, cards and summary layout.
+Editing and confirmation dialogs are separate from record navigation. Partner demo
+changes are kept while navigating within the feature, not persisted on a reload.

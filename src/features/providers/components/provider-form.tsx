@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { Provider, ProviderInput } from '../lib/model'
+import { type Provider, type ProviderInput, providerStatuses } from '../lib/model'
 
 export function ProviderForm({
   initial,
@@ -26,6 +26,10 @@ export function ProviderForm({
   errorText?: string
 }) {
   const t = useTranslations('providers')
+  const statuses = providerStatuses.map((value) => ({
+    value,
+    label: t(value === 'ACTIVE' ? 'active' : value === 'INACTIVE' ? 'inactive' : 'maintenance'),
+  }))
   const [draft, setDraft] = useState<ProviderInput>({
     code: initial?.code ?? '',
     name: initial?.name ?? '',
@@ -67,6 +71,7 @@ export function ProviderForm({
         <Label htmlFor="provider-status">{t('status')}</Label>
         <Select
           value={draft.status}
+          items={statuses}
           onValueChange={(value) => {
             if (value === 'ACTIVE' || value === 'INACTIVE' || value === 'MAINTENANCE')
               setDraft((current) => ({ ...current, status: value }))
@@ -76,11 +81,9 @@ export function ProviderForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {(['ACTIVE', 'INACTIVE', 'MAINTENANCE'] as const).map((value) => (
+            {statuses.map(({ value, label }) => (
               <SelectItem key={value} value={value}>
-                {t(
-                  value === 'ACTIVE' ? 'active' : value === 'INACTIVE' ? 'inactive' : 'maintenance',
-                )}
+                {label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -91,7 +94,6 @@ export function ProviderForm({
           {errorText}
         </p>
       )}
-      <p className="text-xs text-muted-foreground sm:col-span-2">{t('safeEdit')}</p>
       <div className="flex justify-end gap-2 border-t pt-4 sm:col-span-2">
         <Button size="toolbar" type="button" variant="outline" onClick={onClose}>
           {t('cancel')}

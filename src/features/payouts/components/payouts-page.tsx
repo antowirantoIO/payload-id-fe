@@ -1,6 +1,5 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
 import type {
   ColumnDef,
   RowSelectionState,
@@ -10,50 +9,37 @@ import type {
 import { Copy, Download } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
-import { DataTableSidePanel } from '@/components/shared/data-table/data-table-side-panel'
 import { EMPTY_FILTER, type FilterGroup } from '@/components/shared/data-table/filters'
 import { applyTableFilter } from '@/components/shared/data-table/lib/apply-filter'
 import { TableWorkspace } from '@/components/shared/data-table/table-workspace'
 import { WorkspaceListHeader } from '@/components/shared/data-table/workspace-list-header'
-import { RecordSection } from '@/components/shared/record-section'
-import { SemanticStatus, type StatusTone } from '@/components/shared/semantic-status'
-import { Button } from '@/components/ui/button'
+import { RecordDetailLink } from '@/components/shared/record-page-header'
+import { SemanticStatus } from '@/components/shared/semantic-status'
 import { useRouter } from '@/i18n/navigation'
-import { type WorkspaceProfile, workspaceFor } from '@/lib/auth/workspace'
+import type { WorkspaceProfile } from '@/lib/auth/workspace'
 import { downloadFile } from '@/lib/download'
-import type { Payout, PayoutAction, PayoutFilters } from '../contracts'
+import type { Payout, PayoutFilters } from '../contracts'
+import { usePayoutWorkspace } from '../hooks/use-payout-workspace'
+import { payoutAccess } from '../lib/access'
 import { exportPayoutsCsv } from '../lib/export'
-import { filterPayouts, loadMockPayouts } from '../lib/mock'
-import {
-  applyPayoutAction,
-  canTakeAction,
-  comparePayoutDecimals,
-  maskAccountNumber,
-  type PayoutAccess,
-} from '../lib/model'
+import { filterPayouts } from '../lib/mock'
+import { comparePayoutDecimals, maskAccountNumber } from '../lib/model'
 import {
   payoutDefaultPinning,
   payoutDefaultSorting,
   payoutDefaultVisibility,
 } from '../lib/table-config'
 
-const statusTone: Record<string, StatusTone> = {
-  SUCCESS: 'success',
-  SETTLED: 'success',
-  FAILED: 'danger',
-  PENDING_APPROVAL: 'warning',
-  PENDING: 'warning',
-  PROCESSING: 'info',
-  CREATED: 'neutral',
-}
+import { payoutStatusTone as statusTone } from './payout-status'
+
+const emptyRows: Payout[] = []
+const payoutHref = (id: string) => `/payouts/transactions/${encodeURIComponent(id)}`
 
 export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
   const t = useTranslations('payouts')
   const table = useTranslations('table')
   const locale = useLocale()
   const router = useRouter()
-  const [rows, setRows] = useState<Payout[]>([])
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<FilterGroup>(EMPTY_FILTER)
   const [selection, setSelection] = useState<RowSelectionState>({})
@@ -61,29 +47,9 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
   const [visibility, setVisibility] = useState<VisibilityState>(payoutDefaultVisibility)
   const [pinning, setPinning] = useState(payoutDefaultPinning)
   const [density, setDensity] = useState<'compact' | 'normal' | 'comfortable'>('normal')
-  const access: PayoutAccess = useMemo(() => {
-    const workspace = workspaceFor(profile)
-    return {
-      canApprove: profile.permissions.includes('payout.approve'),
-      canUpdate: profile.permissions.includes('payout.update'),
-      canRetry:
-        profile.permissions.includes('payout.update') &&
-        workspace === 'platform' &&
-        profile.roles.some((role) => role.code === 'SUPER_ADMIN'),
-      canCreate: profile.permissions.includes('payout.create') && Boolean(profile.merchant_id),
-      scope: profile.merchant_id
-        ? { merchantId: profile.merchant_id }
-        : workspace === 'platform'
-          ? {}
-          : { tenantId: profile.tenant_id },
-    }
-  }, [profile])
-  const query = useQuery({
-    queryKey: ['payout-transactions', profile.id],
-    queryFn: ({ signal }) => loadMockPayouts(signal),
-    staleTime: Infinity,
-    retry: false,
-  })
+  const access = useMemo(() => payoutAccess(profile), [profile])
+  const query = usePayoutWorkspace(profile.id)
+  const rows = query.data ?? emptyRows
   const filters: PayoutFilters = useMemo(() => ({ search }), [search])
   const visible = useMemo(() => {
     const filtered = applyTableFilter(
@@ -135,13 +101,9 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
       size: 220,
       meta: { label: t('reference') },
       cell: ({ row }) => (
-        <button
-          type="button"
-          className="min-h-7 font-mono text-xs font-medium text-primary hover:underline"
-          onClick={() => setSelectedId(row.original.id)}
-        >
+        <RecordDetailLink href={payoutHref(row.original.id)}>
           {row.original.platform_reference_id}
-        </button>
+        </RecordDetailLink>
       ),
     },
     {
@@ -253,7 +215,6 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
       ),
     },
   ]
-  if (query.data && !rows.length) setRows(query.data)
   function handleExport(exportRows: Payout[]) {
     downloadFile(exportPayoutsCsv(exportRows), 'payout-transactions.csv')
   }
@@ -261,12 +222,6 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
     setSearch('')
     setFilter(EMPTY_FILTER)
     setSelection({})
-  }
-  const currentPayout = rows.find((payout) => payout.id === selectedId) ?? null
-  function actionHandler(action: PayoutAction) {
-    if (!currentPayout || !canTakeAction(currentPayout, action, access)) return
-    const updated = applyPayoutAction(currentPayout, action, access)
-    setRows((previous) => previous.map((row) => (row.id === updated.id ? updated : row)))
   }
   return (
     <div className="space-y-3">
@@ -312,7 +267,7 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
         onColumnPinningChange={setPinning}
         density={density}
         onDensityChange={setDensity}
-        onRowClick={(row) => setSelectedId(row.original.id)}
+        onRowClick={(row) => router.push(payoutHref(row.original.id))}
         footerSummary={(table) =>
           t('resultRange', {
             start: visible.length
@@ -390,147 +345,6 @@ export function PayoutsPage({ profile }: { profile: WorkspaceProfile }) {
           },
         ]}
       />
-      {currentPayout && (
-        <DataTableSidePanel
-          open
-          onOpenChange={(open) => {
-            if (!open) setSelectedId(null)
-          }}
-          title={t('details')}
-          description={currentPayout.platform_reference_id}
-          size="xl"
-          footer={
-            <div className="flex flex-wrap gap-2">
-              {(['approve', 'reject', 'retry', 'cancel'] as PayoutAction[])
-                .filter((action) => canTakeAction(currentPayout, action, access))
-                .map((action) => (
-                  <Button
-                    key={action}
-                    variant={action === 'reject' || action === 'cancel' ? 'destructive' : 'outline'}
-                    onClick={() => actionHandler(action)}
-                  >
-                    {t(
-                      action === 'retry'
-                        ? 'retryAction'
-                        : action === 'cancel'
-                          ? 'cancelAction'
-                          : action,
-                    )}
-                  </Button>
-                ))}
-              <Button variant="ghost" onClick={() => setSelectedId(null)}>
-                {t('close')}
-              </Button>
-            </div>
-          }
-        >
-          <RecordSection title={t('identity')}>
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('reference')}</dt>
-                <dd className="mt-1 font-mono text-sm">{currentPayout.platform_reference_id}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('externalId')}</dt>
-                <dd className="mt-1 font-mono text-sm">{currentPayout.external_id}</dd>
-              </div>
-            </dl>
-          </RecordSection>
-          <RecordSection title={t('providerDetails')}>
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('provider')}</dt>
-                <dd className="mt-1 text-sm">{currentPayout.provider?.name ?? t('notProvided')}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('channel')}</dt>
-                <dd className="mt-1 text-sm">{currentPayout.channel?.name ?? t('notProvided')}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('channelCode')}</dt>
-                <dd className="mt-1 font-mono text-xs">
-                  {currentPayout.channel_code ?? t('notProvided')}
-                </dd>
-              </div>
-            </dl>
-          </RecordSection>
-          <RecordSection title={t('recipientDetails')}>
-            <dl className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('recipient')}</dt>
-                <dd className="mt-1 text-sm">
-                  {currentPayout.payout_detail.destination_account_name}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('account')}</dt>
-                <dd className="mt-1 font-mono text-sm">
-                  {maskAccountNumber(currentPayout.payout_detail.destination_account_number)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('bank')}</dt>
-                <dd className="mt-1 text-sm">
-                  {currentPayout.payout_detail.destination_bank_name ??
-                    currentPayout.payout_detail.destination_bank_code ??
-                    t('masked')}
-                </dd>
-              </div>
-            </dl>
-          </RecordSection>
-          <RecordSection title={t('delivery')}>
-            <dl className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('method')}</dt>
-                <dd className="mt-1 text-sm">{currentPayout.payout_detail.payout_method}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('transferChannel')}</dt>
-                <dd className="mt-1 text-sm">
-                  {currentPayout.payout_detail.transfer_channel ?? t('notProvided')}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('source')}</dt>
-                <dd className="mt-1 text-sm">{currentPayout.payout_detail.source}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('verified')}</dt>
-                <dd className="mt-1 text-sm">
-                  {currentPayout.payout_detail.destination_account_verified
-                    ? t('fixtureVerified')
-                    : t('fixtureUnverified')}
-                </dd>
-              </div>
-            </dl>
-          </RecordSection>
-          <RecordSection title={t('financial')}>
-            <dl className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('amount')}</dt>
-                <dd className="mt-1 text-sm font-semibold tabular-nums">
-                  {currentPayout.currency} {currentPayout.amount}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('fee')}</dt>
-                <dd className="mt-1 text-sm tabular-nums">
-                  {currentPayout.currency} {currentPayout.fee_amount}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-muted-foreground">{t('status')}</dt>
-                <dd className="mt-1">
-                  <SemanticStatus
-                    label={t(currentPayout.status)}
-                    tone={statusTone[currentPayout.status]}
-                  />
-                </dd>
-              </div>
-            </dl>
-          </RecordSection>
-        </DataTableSidePanel>
-      )}
     </div>
   )
 }

@@ -4,6 +4,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import type { useTranslations } from 'next-intl'
 import { DataTableColumnHeader } from '@/components/shared/data-table/data-table-column-header'
 import { selectColumn } from '@/components/shared/data-table/select-column'
+import { RecordDetailLink } from '@/components/shared/record-page-header'
 import { SemanticStatus } from '@/components/shared/semantic-status'
 import { compareRoutingAmounts, type RoutingRecord } from '../schemas/contracts'
 
@@ -20,7 +21,6 @@ const fields = [
 ] as const
 export function buildRoutingColumns(
   t: ReturnType<typeof useTranslations<'routing'>>,
-  inspect: (row: RoutingRecord) => void,
 ): ColumnDef<RoutingRecord>[] {
   return [
     selectColumn<RoutingRecord>({
@@ -38,13 +38,9 @@ export function buildRoutingColumns(
       header: ({ column }) => <DataTableColumnHeader column={column} title={t(key)} />,
       cell: ({ row }) =>
         key === 'provider_channel_code' ? (
-          <button
-            type="button"
-            onClick={() => inspect(row.original)}
-            className="min-h-7 font-mono text-xs text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          >
+          <RecordDetailLink href={`/partners/routing/${encodeURIComponent(row.original.id)}`}>
             {row.original[key]}
-          </button>
+          </RecordDetailLink>
         ) : key === 'status' ? (
           <SemanticStatus
             label={t(row.original.status === 'ACTIVE' ? 'active' : 'inactive')}

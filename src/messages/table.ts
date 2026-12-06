@@ -1,6 +1,8 @@
 const en = {
   clearSearch: 'Clear search',
   customSort: 'Custom sort',
+  newestFirst: 'Newest first',
+  oldestFirst: 'Oldest first',
   multiSearch: 'Multi-search',
   searchCount: '{count} search values',
   multiSearchDescription:
@@ -53,6 +55,10 @@ const en = {
   searchPlaceholder: 'Reference, external ID or customer',
   all: 'All',
   reset: 'Reset filters',
+  activeFilters: 'Active filters',
+  backToList: 'Back to list',
+  recordUnavailable: 'Record not found',
+  recordSummary: 'Summary',
   view: 'View',
   density: 'Density',
   compact: 'Compact',
@@ -153,6 +159,8 @@ export const tableMessages = {
   id: {
     clearSearch: 'Hapus pencarian',
     customSort: 'Urutan khusus',
+    newestFirst: 'Terbaru dahulu',
+    oldestFirst: 'Terlama dahulu',
     multiSearch: 'Pencarian multi',
     searchCount: '{count} nilai pencarian',
     multiSearchDescription:
@@ -205,6 +213,10 @@ export const tableMessages = {
     searchPlaceholder: 'Referensi, ID eksternal, atau pelanggan',
     all: 'Semua',
     reset: 'Reset filter',
+    activeFilters: 'Filter aktif',
+    backToList: 'Kembali ke daftar',
+    recordUnavailable: 'Data tidak ditemukan',
+    recordSummary: 'Ringkasan',
     view: 'Tampilan',
     density: 'Kepadatan',
     compact: 'Ringkas',

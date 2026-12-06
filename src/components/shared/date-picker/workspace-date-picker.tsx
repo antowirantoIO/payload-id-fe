@@ -7,14 +7,15 @@ import { DayPicker, TZDate } from 'react-day-picker'
 import { enUS, id } from 'react-day-picker/locale'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/utils'
 import {
   type DatePreset,
-  datePresets,
   type DateValues,
   datePickerValue,
+  datePresets,
   presetDates,
   utcDay,
 } from './date-picker-values'
@@ -46,6 +47,8 @@ export function WorkspaceDatePicker({
   mode = 'range',
   time = 'optional',
   pill = false,
+  compactLabel = false,
+  triggerClassName,
 }: {
   label: string
   value?: DateValues
@@ -53,6 +56,8 @@ export function WorkspaceDatePicker({
   mode?: 'single' | 'range'
   time?: 'optional' | 'required' | 'none'
   pill?: boolean
+  compactLabel?: boolean
+  triggerClassName?: string
 }) {
   const t = useTranslations('table')
   const locale = useLocale()
@@ -77,18 +82,20 @@ export function WorkspaceDatePicker({
       <PopoverTrigger
         render={
           <Button
+            type="button"
             variant={value ? 'secondary' : 'outline'}
             size={pill ? 'toolbar' : 'sm'}
             shape={pill ? 'pill' : 'standard'}
-            className={cn('max-w-full min-w-0', pill && 'h-[38px] px-3')}
+            className={cn('max-w-full min-w-0', pill && 'h-[38px] px-3', triggerClassName)}
+            aria-label={`${label}: ${summary}`}
           />
         }
       >
         <CalendarDays aria-hidden="true" className="size-3.5" />
         <span className="truncate">
-          {label}: {summary}
+          {compactLabel && !value?.[0] ? label : `${label}: ${summary}`}
         </span>
-        <ChevronDown aria-hidden="true" className="size-3" />
+        <ChevronDown aria-hidden="true" className="ml-auto size-3" />
       </PopoverTrigger>
       <PopoverContent
         align="start"
@@ -287,8 +294,7 @@ function DatePickerPanel({
             </Button>
           </div>
           {view !== 'days' ? (
-            <div
-              role="group"
+            <fieldset
               aria-label={t(view === 'months' ? 'calendarMonth' : 'calendarYear')}
               className="grid h-[196px] grid-cols-3 grid-rows-4 gap-1 py-1 min-[420px]:h-56"
             >
@@ -315,7 +321,7 @@ function DatePickerPanel({
                   </Button>
                 )
               })}
-            </div>
+            </fieldset>
           ) : (
             <DayPicker
               {...(range
@@ -351,13 +357,13 @@ function DatePickerPanel({
           {time === 'optional' && (
             <div className="flex items-center gap-2">
               <Switch id={timeId} checked={setTime} onCheckedChange={setSetTime} />
-              <label htmlFor={timeId} className="text-xs">
+              <Label htmlFor={timeId} className="text-xs">
                 {t('setTime')} (UTC)
-              </label>
+              </Label>
             </div>
           )}
           <div className="flex flex-wrap items-end gap-1.5">
-            <label className="grid gap-0.5 text-xs text-muted-foreground">
+            <div className="grid gap-0.5 text-xs text-muted-foreground">
               {t(range ? 'dateFrom' : 'dateOn', { date: date.format(utcDate(days.start)) })}
               {setTime && time !== 'none' && (
                 <Input
@@ -369,13 +375,13 @@ function DatePickerPanel({
                   className="h-8 w-[68px] px-1 text-center text-sm tabular-nums"
                 />
               )}
-            </label>
+            </div>
             {range && (
               <>
                 <span aria-hidden="true" className="pb-1 text-muted-foreground">
                   –
                 </span>
-                <label className="grid gap-0.5 text-xs text-muted-foreground">
+                <div className="grid gap-0.5 text-xs text-muted-foreground">
                   {t('dateTo', { date: date.format(utcDate(days.end || days.start)) })}
                   {setTime && time !== 'none' && (
                     <Input
@@ -387,7 +393,7 @@ function DatePickerPanel({
                       className="h-8 w-[68px] px-1 text-center text-sm tabular-nums"
                     />
                   )}
-                </label>
+                </div>
               </>
             )}
             <Button

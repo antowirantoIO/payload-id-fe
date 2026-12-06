@@ -53,4 +53,9 @@ describe('routing local actions', () => {
     expect(restoreRouting(remaining, rows[0])[0].id).toBe(rows[0].id)
     expect(restoreRouting(rows, rows[0])).toBe(rows)
   })
+  it('rejects restoring an archived rule when its routing identity was reused', () => {
+    const [row, ...others] = makeRoutingFixtures()
+    const current = saveRouting(others, row)
+    expect(() => restoreRouting(current, row)).toThrow('duplicate')
+  })
 })

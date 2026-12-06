@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server'
+import { validCsrf } from '@/lib/auth/csrf'
 import { merchantListSchema, type MerchantListQuery } from '@/features/merchants/contracts'
 import { iamRequest } from '@/lib/api/server'
 import { getBackendSession } from '@/lib/auth/server-session'
@@ -9,7 +10,15 @@ export async function GET(request: NextRequest) {
 
   const query = request.nextUrl.searchParams
   const params = new URLSearchParams()
-  for (const key of ['page', 'per_page', 'status', 'tier', 'search', 'tenant_id', 'business_category']) {
+  for (const key of [
+    'page',
+    'per_page',
+    'status',
+    'tier',
+    'search',
+    'tenant_id',
+    'business_category',
+  ]) {
     const value = query.get(key)
     if (value) params.set(key, value)
   }
@@ -38,6 +47,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const token = await getBackendSession(request)
   if (!token) return Response.json({ code: 'UNAUTHORIZED' }, { status: 401 })
+  if (!validCsrf(request, token.backendToken))
+    return Response.json({ code: 'CSRF_INVALID' }, { status: 403 })
 
   try {
     const payload = await request.json()
