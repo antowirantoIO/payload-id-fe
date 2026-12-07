@@ -1,9 +1,12 @@
-import { FeaturePending } from '@/components/shared/feature-pending'
-import { resolveFeatureLanding } from '@/lib/auth/access'
+import { notFound } from 'next/navigation'
+import { ResellerDirectory } from '@/features/resellers/client'
+import { resellerAccess } from '@/features/resellers/server'
+import { requireCapability } from '@/lib/auth/access'
 
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
-  const feature = await resolveFeatureLanding((await params).locale, 'resellers')
-  return (
-    <FeaturePending label={feature.label} businessProfile={feature.slug === 'business-profile'} />
-  )
+  const { locale } = await params
+  const { profile } = await requireCapability(locale, 'iam/tenants')
+  const access = resellerAccess(profile)
+  if (!access.read) notFound()
+  return <ResellerDirectory canCreate={access.create} />
 }

@@ -2,13 +2,15 @@
 
 import { useTranslations } from 'next-intl'
 import type { FieldConfig } from '@/components/shared/data-table/filters'
-import { transactionStatuses } from '../contracts'
+import { transactionEnvironments, transactionStatuses } from '../contracts'
 
 export function useTransactionTableConfig() {
   const t = useTranslations('transactions')
   const fields: FieldConfig[] = [
     { id: 'platform_reference_id', label: t('reference'), type: 'text' },
     { id: 'external_id', label: t('external_id'), type: 'text' },
+    { id: 'customer_name', label: t('customer_name'), type: 'text' },
+    { id: 'customer_email', label: t('customer_email'), type: 'text' },
     {
       id: 'status',
       label: t('status'),
@@ -25,21 +27,18 @@ export function useTransactionTableConfig() {
       id: 'environment',
       label: t('environment'),
       type: 'enum',
-      options: ['SANDBOX', 'LIVE'].map((value) => ({ value, label: value })),
+      options: transactionEnvironments.map((value) => ({ value, label: value })),
     },
+    { id: 'created_at', label: t('created'), type: 'date', includeTime: true },
+    { id: 'paid_at', label: t('paid_at'), type: 'date', includeTime: true },
+    { id: 'expired_at', label: t('expired_at'), type: 'date', includeTime: true },
     {
       id: 'channel_code',
       label: t('channel'),
       type: 'enum',
       options: ['BCA_VA', 'QRIS', 'BANK_TRANSFER'].map((value) => ({ value, label: value })),
     },
-    { id: 'amount', label: t('amount'), type: 'number' },
-    ...(['created_at', 'paid_at', 'expired_at'] as const).map((id) => ({
-      id,
-      label: t(id === 'created_at' ? 'created' : id),
-      type: 'date' as const,
-      includeTime: true,
-    })),
+    { id: 'amount', label: t('amount'), type: 'number', exactDecimal: true },
     {
       id: 'settlement_status',
       label: t('settlement'),
@@ -52,8 +51,8 @@ export function useTransactionTableConfig() {
   ]
   return {
     fields,
-    quickFields: ['status', 'channel_code'],
-    sortOptions: ['newest', 'oldest', 'amount_desc', 'amount_asc'].map((value) => ({
+    quickFields: ['status', 'transaction_type', 'environment', 'channel_code'],
+    sortOptions: (['newest', 'oldest', 'amount_desc', 'amount_asc'] as const).map((value) => ({
       value,
       label: t(value),
     })),

@@ -13,7 +13,7 @@ export const channelCodes = [
   'SHOPEEPAY',
 ] as const
 export const schedulesHref = (merchantId: string) =>
-  `/merchants/${encodeURIComponent(merchantId)}#settlement-schedules`
+  `/merchants/${encodeURIComponent(merchantId)}?tab=settlement#settlement-schedules`
 export const scheduleHref = (merchantId: string, id: string) =>
   `/merchants/${encodeURIComponent(merchantId)}/settlement-schedules/${encodeURIComponent(id)}`
 

@@ -16,12 +16,24 @@ export function serializeTransactionsCSV(rows: Transaction[]): string {
     'environment',
     'created_at',
   ] as const
-  const quoteCSV = (value: string) => `"${value.replaceAll('"', '""')}"`
+  const quoteCSV = (value: string, numeric: boolean) => {
+    const safe = !numeric && /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(value) ? `'${value}` : value
+    return `"${safe.replaceAll('"', '""')}"`
+  }
   return (
     '\uFEFF' +
     [
       fields.join(','),
-      ...rows.map((row) => fields.map((key) => quoteCSV(row[key] ?? '')).join(',')),
+      ...rows.map((row) =>
+        fields
+          .map((key) =>
+            quoteCSV(
+              row[key] ?? '',
+              key === 'amount' || key === 'fee_amount' || key === 'net_amount',
+            ),
+          )
+          .join(','),
+      ),
     ].join('\r\n')
   )
 }

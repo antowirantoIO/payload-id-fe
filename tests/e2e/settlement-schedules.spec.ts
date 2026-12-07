@@ -22,8 +22,8 @@ test('merchant detail scopes demo schedule actions and preserves changes across 
   await page.goto('/settlements/schedules')
   await expect(page).toHaveURL(/\/merchants\/manage$/)
   await page.goto(`/merchants/${merchant.id}`)
-  await page.getByRole('link', { name: 'View settlement schedules' }).click()
-  await expect(page).toHaveURL(/#settlement-schedules$/)
+  await page.getByRole('tab', { name: 'Settlement', exact: true }).click()
+  await expect(page).toHaveURL(/\?tab=settlement$/)
   const schedules = page.getByRole('region', { name: 'Settlement schedules', exact: true })
   await expect(schedules.getByRole('combobox', { name: 'Merchant', exact: true })).toHaveCount(0)
   await schedules.getByRole('link', { name: 'BNI_VA', exact: true }).click()
@@ -48,10 +48,10 @@ test('merchant detail scopes demo schedule actions and preserves changes across 
   await expect(page.getByRole('region', { name: 'Settlement windows' })).toContainText('15:00')
   await page.goto(detailUrl.replace(merchant.id, otherMerchant.id))
   await expect(page.getByText(/not available in this workspace/)).toBeVisible()
-  await page.goto(`/merchants/${otherMerchant.id}#settlement-schedules`)
+  await page.goto(`/merchants/${otherMerchant.id}?tab=settlement#settlement-schedules`)
   await expect(schedules.getByRole('link', { name: 'BNI_VA', exact: true })).toBeVisible()
   await expect(schedules.getByRole('link', { name: 'DANA', exact: true })).toHaveCount(0)
-  await page.goto(`/merchants/${merchant.id}#settlement-schedules`)
+  await page.goto(`/merchants/${merchant.id}?tab=settlement#settlement-schedules`)
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     schedules.getByRole('button', { name: 'Export CSV', exact: true }).click(),
@@ -65,7 +65,9 @@ test('merchant detail scopes demo schedule actions and preserves changes across 
   await page.goto(detailUrl)
   await page.getByRole('button', { name: 'Delete schedule', exact: true }).click()
   await dialog.getByRole('button', { name: 'Delete schedule', exact: true }).click()
-  await expect(page).toHaveURL(new RegExp(`/merchants/${merchant.id}#settlement-schedules$`))
+  await expect(page).toHaveURL(
+    new RegExp(`/merchants/${merchant.id}\\?tab=settlement#settlement-schedules$`),
+  )
   await page.goto(detailUrl)
   await expect(page.getByText(/not available in this workspace/)).toBeVisible()
   expect(accounting).toEqual([])

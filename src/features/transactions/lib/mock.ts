@@ -91,7 +91,7 @@ export const mockTransactions: Transaction[] = Array.from({ length: 36 }, (_, in
       status === 'FAILED' ? new Date(Date.parse(created) + 60000).toISOString() : undefined,
     failure_code: status === 'FAILED' ? 'PROVIDER_ERROR' : undefined,
     failure_message: status === 'FAILED' ? 'Payment rejected by provider.' : undefined,
-    environment: index % 4 === 0 ? 'LIVE' : 'SANDBOX',
+    environment: index % 4 === 0 ? 'PRODUCTION' : 'SANDBOX',
     created_at: created,
     updated_at: paid ? new Date(Date.parse(created) + 120000).toISOString() : created,
   })

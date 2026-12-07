@@ -2,7 +2,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { DataTableColumnHeader } from '@/components/shared/data-table/data-table-column-header'
 import { selectColumn } from '@/components/shared/data-table/select-column'
 import { Link } from '@/i18n/navigation'
-import type { Transaction } from '../contracts'
+import { type Transaction, transactionSortFields } from '../contracts'
 import type { TransactionFormatters } from '../lib/format'
 import { type TransactionCopy, TransactionStatus } from './transaction-status'
 
@@ -76,7 +76,6 @@ export function createTransactionColumns({
     {
       accessorKey: 'amount',
       size: 170,
-      sortingFn: (left, right) => Number(left.original.amount) - Number(right.original.amount),
       header: t('amount'),
       cell: ({ row }) => (
         <div className="whitespace-nowrap text-right font-medium tabular-nums">
@@ -112,8 +111,6 @@ export function createTransactionColumns({
           accessorKey: key,
           header: t(key === 'fee_amount' ? 'fee' : 'net'),
           size: 170,
-          sortingFn: (left, right) =>
-            Number(left.original[key] ?? 0) - Number(right.original[key] ?? 0),
           cell: ({ row }) => (
             <div className="whitespace-nowrap text-right text-sm tabular-nums">
               {row.original[key] == null
@@ -184,6 +181,9 @@ export function createTransactionColumns({
             ('accessorKey' in column
               ? String(column.accessorKey).replaceAll('.', '_')
               : `column-${index}`),
+          enableSorting: transactionSortFields.some(
+            (field) => 'accessorKey' in column && field === column.accessorKey,
+          ),
           meta: { label: title },
           header: ({
             column: current,

@@ -23,14 +23,14 @@ it('combines search, status, dates, environment and amount bounds', () => {
   expect(
     filterTransactions(mockTransactions, {
       ...emptyFilters,
-      environment: 'LIVE',
+      environment: 'PRODUCTION',
       minimum: '150000',
       maximum: '500000',
       start: '2026-11-13',
       end: '2026-11-14',
     }).every(
       (row) =>
-        row.environment === 'LIVE' &&
+        row.environment === 'PRODUCTION' &&
         Number(row.amount) >= 150000 &&
         Number(row.amount) <= 500000 &&
         row.created_at.slice(0, 10) >= '2026-11-13',

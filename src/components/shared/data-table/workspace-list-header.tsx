@@ -21,7 +21,7 @@ export function WorkspaceListHeader({
   title: string
   description?: string
   refresh?: Action
-  exportCsv?: Action
+  exportCsv?: Action & { label?: string }
   create?: Action & { label: string }
   extraActions?: ReactNode
   breadcrumb?: { href?: string; label: string }[]

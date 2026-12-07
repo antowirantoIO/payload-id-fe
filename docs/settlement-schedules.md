@@ -1,6 +1,6 @@
 # Settlement schedules (demo)
 
-Open **Merchants → Merchant detail → Settlement schedules**. The table lives at `/merchants/[merchantId]#settlement-schedules`, and schedule detail lives at `/merchants/[merchantId]/settlement-schedules/[scheduleId]`. Both require merchant access and the `accounting/schedules` capability (`settlement.read`). The old `/settlements/schedules` URLs redirect to the Merchants list because they don't identify a merchant.
+Open **Merchants → Merchant detail → Settlement → Settlement schedules**. The table lives at `/merchants/[merchantId]?tab=settlement#settlement-schedules`, and schedule detail lives at `/merchants/[merchantId]/settlement-schedules/[scheduleId]`. Both require merchant access and the `accounting/schedules` capability (`settlement.read`). The old `/settlements/schedules` URLs redirect to the Merchants list because they don't identify a merchant.
 
 Demo fixtures use the merchant and tenant IDs returned by the existing IAM merchant detail request. The browser replays validated events from `sessionStorage`, keyed by user, workspace, tenant, and merchant. Reloading in the same tab preserves changes; the old standalone demo's synthetic-merchant data is not carried over. Nothing calls Accounting or Payment, runs the scheduler, changes live configuration, or moves funds.
 

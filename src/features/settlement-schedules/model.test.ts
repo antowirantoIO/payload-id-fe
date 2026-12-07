@@ -69,7 +69,9 @@ describe('settlement schedule demo', () => {
     expect(anotherMerchant.scope).not.toBe(workspace.scope)
     expect(anotherTenant.scope).not.toBe(workspace.scope)
     expect(scheduleWorkspace(merchant, 'other-user', false).scope).not.toBe(workspace.scope)
-    expect(schedulesHref(merchant.id)).toBe(`/merchants/${merchant.id}#settlement-schedules`)
+    expect(schedulesHref(merchant.id)).toBe(
+      `/merchants/${merchant.id}?tab=settlement#settlement-schedules`,
+    )
     expect(scheduleHref(merchant.id, id)).toBe(
       `/merchants/${merchant.id}/settlement-schedules/${id}`,
     )

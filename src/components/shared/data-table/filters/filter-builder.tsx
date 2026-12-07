@@ -152,7 +152,11 @@ export function FilterBuilder({
                         if (v === 'and' || v === 'or') onChange({ ...value, combinator: v })
                       }}
                     >
-                      <SelectTrigger size="sm" className="h-7 w-[80px] text-xs font-medium">
+                      <SelectTrigger
+                        aria-label={t('match')}
+                        size="sm"
+                        className="h-7 w-[80px] text-xs font-medium"
+                      >
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

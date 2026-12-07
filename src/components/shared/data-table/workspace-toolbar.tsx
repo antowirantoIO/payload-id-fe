@@ -3,6 +3,7 @@
 import type { Table } from '@tanstack/react-table'
 import { RotateCcwIcon, SearchIcon, XIcon } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
 import { DataTableViewOptions } from '@/components/shared/data-table'
 import {
   type FieldConfig,
@@ -40,14 +41,19 @@ export function WorkspaceToolbar<TData>({
   sortOptions,
   searchLabel,
   searchPlaceholder,
+  searchMaxLength,
+  enableMultiValuePaste = true,
+  advancedFilters = true,
+  extraFilters,
+  extraFiltersActive,
 }: {
   table: Table<TData>
   search: string
   onSearch: (value: string) => void
   filter: FilterGroup
   onFilter: (value: FilterGroup) => void
-  sort: string
-  onSort: (value: string) => void
+  sort?: string
+  onSort?: (value: string) => void
   density: 'compact' | 'normal' | 'comfortable'
   onDensityChange: (value: 'compact' | 'normal' | 'comfortable') => void
   scope?: {
@@ -57,9 +63,14 @@ export function WorkspaceToolbar<TData>({
   onReset: () => void
   fields: FieldConfig[]
   quickFields: string[]
-  sortOptions: { value: string; label: string }[]
+  sortOptions?: { value: string; label: string }[]
   searchLabel?: string
   searchPlaceholder?: string
+  searchMaxLength?: number
+  enableMultiValuePaste?: boolean
+  advancedFilters?: boolean
+  extraFilters?: ReactNode
+  extraFiltersActive?: boolean
 }) {
   const t = useTranslations('table')
   const fields = configuredFields.map((field) => {
@@ -81,19 +92,24 @@ export function WorkspaceToolbar<TData>({
               aria-label={searchLabel ?? t('search')}
               placeholder={searchPlaceholder ?? t('searchPlaceholder')}
               value={search}
+              maxLength={searchMaxLength}
               onChange={(event) => onSearch(event.target.value)}
-              onPaste={(event) => {
-                const text = event.clipboardData.getData('text')
-                if (/[\n;]/.test(text)) {
-                  event.preventDefault()
-                  const { selectionStart, selectionEnd } = event.currentTarget
-                  onSearch(
-                    search.slice(0, selectionStart ?? search.length) +
-                      text.replace(/[\n;]+/g, ', ') +
-                      search.slice(selectionEnd ?? search.length),
-                  )
-                }
-              }}
+              onPaste={
+                enableMultiValuePaste
+                  ? (event) => {
+                      const text = event.clipboardData.getData('text')
+                      if (/[\n;]/.test(text)) {
+                        event.preventDefault()
+                        const { selectionStart, selectionEnd } = event.currentTarget
+                        onSearch(
+                          search.slice(0, selectionStart ?? search.length) +
+                            text.replace(/[\n;]+/g, ', ') +
+                            search.slice(selectionEnd ?? search.length),
+                        )
+                      }
+                    }
+                  : undefined
+              }
               className="h-[38px] rounded-full bg-card pr-8 pl-8 text-sm"
             />
             {search && (
@@ -109,29 +125,31 @@ export function WorkspaceToolbar<TData>({
               </Button>
             )}
           </div>
-          <Select
-            value={sort}
-            onValueChange={(value) => {
-              if (value) onSort(value)
-            }}
-          >
-            <SelectTrigger
-              aria-label={t('sort')}
-              className="h-[38px] w-[6.75rem] shrink-0 rounded-full bg-card text-xs sm:w-36 sm:text-sm"
+          {sortOptions && (
+            <Select
+              value={sort}
+              onValueChange={(value) => {
+                if (value) onSort?.(value)
+              }}
             >
-              <SelectValue className="min-w-0 truncate">
-                {sortOptions.find((option) => option.value === sort)?.label ?? t('customSort')}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {sort === 'custom' && <SelectItem value="custom">{t('customSort')}</SelectItem>}
-              {sortOptions.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              <SelectTrigger
+                aria-label={t('sort')}
+                className="h-[38px] w-[6.75rem] shrink-0 rounded-full bg-card text-xs sm:w-36 sm:text-sm"
+              >
+                <SelectValue className="min-w-0 truncate">
+                  {sortOptions.find((option) => option.value === sort)?.label ?? t('customSort')}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {sort === 'custom' && <SelectItem value="custom">{t('customSort')}</SelectItem>}
+                {sortOptions.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <DataTableViewOptions
             table={table}
             density={density}
@@ -236,25 +254,31 @@ export function WorkspaceToolbar<TData>({
             data-slot="workspace-filter-actions"
             className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2"
           >
-            <FilterBuilder
-              value={{
-                ...filter,
-                conditions: filter.conditions.filter((item) => !item.id.startsWith('quick-')),
-              }}
-              onChange={(next) =>
-                onFilter({
-                  ...next,
-                  conditions: [
-                    ...filter.conditions.filter((item) => item.id.startsWith('quick-')),
-                    ...next.conditions,
-                  ],
-                })
-              }
-              fieldsConfig={fields}
-              triggerLabel={t('moreFiltersLabel')}
-              workspace
-            />
-            {(filter.conditions.length > 0 || search || scope?.value === 'archived') && (
+            {extraFilters}
+            {advancedFilters && (
+              <FilterBuilder
+                value={{
+                  ...filter,
+                  conditions: filter.conditions.filter((item) => !item.id.startsWith('quick-')),
+                }}
+                onChange={(next) =>
+                  onFilter({
+                    ...next,
+                    conditions: [
+                      ...filter.conditions.filter((item) => item.id.startsWith('quick-')),
+                      ...next.conditions,
+                    ],
+                  })
+                }
+                fieldsConfig={fields}
+                triggerLabel={t('moreFiltersLabel')}
+                workspace
+              />
+            )}
+            {(filter.conditions.length > 0 ||
+              search ||
+              scope?.value === 'archived' ||
+              extraFiltersActive) && (
               <Button
                 variant="ghost"
                 size="toolbar"

@@ -1,19 +1,17 @@
 import { expect, test } from '@playwright/test'
+import { signInForTransactions, stubPaymentTransactions } from './transaction-fixtures'
 
-test('shared calendar supports keyboard selection and date-only paid filtering', async ({
+test('shared calendar supports keyboard selection and server-side created-date filtering', async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
-  await page.goto('/login')
-  await page.getByLabel('Email', { exact: true }).fill('admin@payload.local')
-  await page.getByLabel('Password', { exact: true }).fill('Admin12345!')
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page).toHaveURL(/dashboard/, { timeout: 15_000 })
+  await stubPaymentTransactions(page)
+  await signInForTransactions(page)
   await page.goto('/payments/transactions')
 
-  const trigger = page.getByRole('button', { name: /^Paid date:/ })
+  const trigger = page.getByRole('button', { name: /^Created date:/ })
   await trigger.click()
-  const picker = page.getByRole('dialog', { name: 'Paid date', exact: true })
+  const picker = page.getByRole('dialog', { name: 'Created date', exact: true })
   for (const preset of [
     'Today',
     'Yesterday',
@@ -65,15 +63,15 @@ test('shared calendar supports keyboard selection and date-only paid filtering',
   await clock.click()
   await expect(picker.getByLabel('Start time (UTC)', { exact: true })).toBeHidden()
   await picker.getByRole('button', { name: 'Apply', exact: true }).click()
-  await expect(page.getByText('Showing 1–4 of 4 transactions', { exact: true })).toBeVisible()
+  await expect(page.getByText('Showing 1–8 of 8 transactions', { exact: true })).toBeVisible()
   await trigger.click()
   await expect(clock).not.toBeChecked()
   await page.keyboard.press('Escape')
 
   await page.setViewportSize({ width: 320, height: 740 })
   await page.goto('/id/payments/transactions')
-  await page.getByRole('button', { name: /^Tanggal dibayar:/ }).click()
-  const localized = page.getByRole('dialog', { name: 'Tanggal dibayar', exact: true })
+  await page.getByRole('button', { name: /^Tanggal dibuat:/ }).click()
+  const localized = page.getByRole('dialog', { name: 'Tanggal dibuat', exact: true })
   await expect(localized.getByRole('button', { name: 'Bulan lalu', exact: true })).toBeVisible()
   await localized.getByRole('button', { name: 'Bulan', exact: true }).click()
   await expect(localized.getByRole('button', { name: 'November', exact: true })).toBeVisible()

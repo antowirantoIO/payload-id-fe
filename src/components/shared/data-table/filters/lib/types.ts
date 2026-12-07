@@ -24,7 +24,7 @@ export interface BaseFieldConfig {
 
 export type FieldConfig =
   | (BaseFieldConfig & { type: 'text' })
-  | (BaseFieldConfig & { type: 'number' })
+  | (BaseFieldConfig & { type: 'number'; exactDecimal?: boolean })
   | (BaseFieldConfig & { type: 'date' })
   | (BaseFieldConfig & { type: 'enum'; options: ReadonlyArray<{ value: string; label: string }> })
   | (BaseFieldConfig & { type: 'boolean' })

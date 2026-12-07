@@ -23,6 +23,7 @@ interface FilterValueInputProps {
 export function FilterValueInput({ field, operator, value, onChange }: FilterValueInputProps) {
   const t = useTranslations('table')
   const id = useId()
+  const exactDecimal = field.type === 'number' && field.exactDecimal
 
   if (!operatorNeedsValue(operator)) return null
 
@@ -50,7 +51,8 @@ export function FilterValueInput({ field, operator, value, onChange }: FilterVal
     return (
       <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
         <Input
-          type="number"
+          type={exactDecimal ? 'text' : 'number'}
+          inputMode={exactDecimal ? 'decimal' : undefined}
           aria-label={t('rangeStart', {
             field: field.label,
             timezone: field.includeTime ? ' (UTC)' : '',
@@ -62,7 +64,8 @@ export function FilterValueInput({ field, operator, value, onChange }: FilterVal
         />
         <span className="text-muted-foreground text-xs">—</span>
         <Input
-          type="number"
+          type={exactDecimal ? 'text' : 'number'}
+          inputMode={exactDecimal ? 'decimal' : undefined}
           aria-label={t('rangeEnd', {
             field: field.label,
             timezone: field.includeTime ? ' (UTC)' : '',
@@ -153,9 +156,14 @@ export function FilterValueInput({ field, operator, value, onChange }: FilterVal
   if (field.type === 'number') {
     return (
       <Input
-        type="number"
+        type={exactDecimal ? 'text' : 'number'}
+        inputMode={exactDecimal ? 'decimal' : undefined}
         value={String(value ?? '')}
-        onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
+        onChange={(e) =>
+          onChange(
+            e.target.value === '' ? null : exactDecimal ? e.target.value : Number(e.target.value),
+          )
+        }
         className="h-8 w-32 text-xs"
       />
     )

@@ -37,6 +37,9 @@ describe('explicit product routes', () => {
       expect(source, feature.slug).toBeDefined()
       if (feature.slug === 'merchants') {
         expect(source).toContain("requireCapability(locale, 'iam/merchants')")
+      } else if (feature.slug === 'resellers') {
+        expect(source).toContain("requireCapability(locale, 'iam/tenants')")
+        expect(source).toContain('if (!access.read) notFound()')
       } else if (feature.slug === 'pricing' || feature.slug === 'reports') {
         const layout = readFileSync(join(root, `(workspace)/${feature.slug}/layout.tsx`), 'utf8')
         expect(layout).toContain(`requireFeature(locale, '${feature.slug}')`)

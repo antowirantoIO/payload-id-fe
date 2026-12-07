@@ -12,6 +12,7 @@ import { providerMessages } from '@/messages/providers'
 import { reconBatchMessages } from '@/messages/recon-batches'
 import { reconDisputeMessages } from '@/messages/recon-disputes'
 import { reportsMessages } from '@/messages/reports'
+import { resellerMessages } from '@/messages/resellers'
 import { routingMessages } from '@/messages/routing'
 import { scheduleMessages } from '@/messages/settlement-schedules'
 import { settlementMessages } from '@/messages/settlements'
@@ -47,6 +48,7 @@ export function composeMessages(locale: SupportedLocale) {
     partnerMappings: partnerMappingMessages[locale],
     pricing: pricingMessages[locale],
     reports: reportsMessages[locale],
+    resellers: resellerMessages[locale],
     channels: channelMessages[locale],
     routing: routingMessages[locale],
     wallets: walletMessages[locale],

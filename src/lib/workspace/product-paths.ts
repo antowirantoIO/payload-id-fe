@@ -11,7 +11,7 @@ export const productPaths = {
   'iam/workflows': '/approvals/requests',
   'iam/merchants': '/merchants/manage',
   'payment/dashboards': '/merchants/performance',
-  'iam/tenants': '/resellers/manage',
+  'iam/tenants': '/resellers',
   'provider/providers': '/partners/providers',
   'provider/channels': '/partners/channels',
   'provider/mappings': '/partners/channel-mappings',
